@@ -1,7 +1,8 @@
-/* Service worker — Manuel offensif (PWA)
-   Stratégie : "réseau d'abord" (toujours la dernière version quand il y a du réseau),
-   avec repli sur le cache hors-ligne. Bump la version à chaque mise à jour du contenu. */
-const CACHE = 'codex-v1.8';
+/* Service worker — Codex (PWA)
+   Stratégie : "réseau d'abord". Le HTML est récupéré en contournant le cache
+   HTTP (no-store) pour toujours servir la dernière version quand il y a du réseau,
+   avec repli sur le cache hors-ligne. Bump CACHE à chaque mise à jour du contenu. */
+const CACHE = 'codex-v1.9';
 const SHELL = [
   './',
   './index.html',
@@ -28,8 +29,11 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  // le document (navigation) est demandé en contournant le cache HTTP du navigateur
+  const isDoc = req.mode === 'navigate' || req.destination === 'document';
+  const net = isDoc ? fetch(req.url, { cache: 'no-store' }) : fetch(req);
   e.respondWith(
-    fetch(req)
+    net
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});

@@ -5294,7 +5294,21 @@ route();
 </script>
 <script>
 if('serviceWorker' in navigator){
-  addEventListener('load',function(){ navigator.serviceWorker.register('./sw.js').catch(function(){}); });
+  addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js').then(function(reg){
+      reg.update();
+      // recharge quand une NOUVELLE version s'active (pas au premier install)
+      reg.addEventListener('updatefound',function(){
+        var nw = reg.installing; if(!nw) return;
+        nw.addEventListener('statechange',function(){
+          if(nw.state==='activated' && navigator.serviceWorker.controller) location.reload();
+        });
+      });
+      // revérifie en revenant au premier plan (cas iPhone) + toutes les heures
+      document.addEventListener('visibilitychange',function(){ if(!document.hidden) reg.update(); });
+      setInterval(function(){ reg.update(); }, 3600000);
+    }).catch(function(){});
+  });
 }
 </script>
 </body>
