@@ -635,6 +635,24 @@ html.fs-xl{font-size:125%}
 .overview summary::before{content:"▸ "; color:var(--ember)}
 .overview[open] summary::before{content:"▾ "}
 .overview .phases{margin-top:10px}
+/* checklist de labo */
+.checklist{margin:16px 0 2px; border:1px solid var(--line); border-left:3px solid var(--green); border-radius:0 10px 10px 0; background:var(--green-soft); overflow:hidden}
+.checklist>summary{cursor:pointer; list-style:none; display:flex; align-items:center; gap:10px; padding:12px 15px; font-weight:600; color:var(--ink)}
+.checklist>summary::-webkit-details-marker{display:none}
+.checklist .cktitle{color:var(--green); flex:1 1 auto}
+.checklist .cksum{font-family:var(--mono); font-size:.76rem; color:var(--faint); background:var(--paper); border:1px solid var(--line); border-radius:999px; padding:2px 9px}
+.checklist .tcar{color:var(--green); transition:transform .2s; font-size:.8rem}
+.checklist[open] .tcar{transform:rotate(180deg)}
+.ckbody{padding:2px 15px 14px}
+.ckintro{margin:0 0 12px; font-size:.86rem; line-height:1.5; color:var(--ink-soft)}
+.ckgroup{margin:0 0 10px}
+.ckgroup:last-child{margin-bottom:0}
+.ckgh{display:flex; align-items:center; gap:7px; font-size:.74rem; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); font-weight:700; margin:0 0 5px}
+.ckgh .cki{font-size:.95rem}
+.ckitem{display:flex; align-items:flex-start; gap:9px; padding:6px 8px; border-radius:7px; font-size:.9rem; line-height:1.45; color:var(--ink); cursor:pointer}
+.ckitem:hover{background:var(--paper)}
+.ckitem input{margin:3px 0 0; flex:0 0 auto; accent-color:var(--green); width:16px; height:16px; cursor:pointer}
+.ckitem.on span{color:var(--faint); text-decoration:line-through}
 </style>
 </head>
 <body>
@@ -676,7 +694,7 @@ html.fs-xl{font-size:125%}
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v3.1 — Codex : confort de lecture (taille de texte réglable, recherche enrichie glossaire+cas, bouton haut de page)";
+const VERSION = "v3.2 — Codex : checklist de labo par fiche (préparer / faire / vérifier / ranger, cases persistantes)";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -5463,6 +5481,17 @@ view.addEventListener('change', e=>{
     const c = at.querySelector('.atcount'); if(c) c.textContent = dn+'/'+tot+' étapes'; }
 });
 
+/* checklist de labo : cases à cocher persistantes (clé codex-lab) */
+view.addEventListener('change', e=>{
+  const cb = e.target.closest('input[data-ck]'); if(!cb) return;
+  const ls = labSet(), id = cb.dataset.ck;
+  cb.checked ? ls.add(id) : ls.delete(id); saveLab(ls);
+  const it = cb.closest('.ckitem'); if(it) it.classList.toggle('on', cb.checked);
+  const det = cb.closest('.checklist');
+  if(det){ const tot = det.querySelectorAll('input[data-ck]').length, dn = det.querySelectorAll('input[data-ck]:checked').length;
+    const s = det.querySelector('.cksum'); if(s) s.textContent = dn+'/'+tot; }
+});
+
 /* copie d'une commande (avec repli si l'API presse-papier est absente) */
 function copyCmd(btn){
   const txt = decodeURIComponent(btn.dataset.copy);
@@ -5760,7 +5789,7 @@ const TERMS = {
   "C2":"L'infrastructure de « commande et contrôle » par laquelle un attaquant pilote ses machines compromises."
 };
 
-function escRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\function renderHome(){'); }
+function escRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
 let GLOSS_KEYS=null;
 function glossKeys(){ if(!GLOSS_KEYS) GLOSS_KEYS=Object.keys(TERMS).sort((a,b)=>b.length-a.length); return GLOSS_KEYS; }
 
@@ -5819,6 +5848,61 @@ function renderGlossary(){
   h+=`</dl>`;
   return h;
 }
+
+/* ============================================================
+   CHECKLIST DE LABO — rituel sûr par fiche (Préparer/Faire/Vérifier/Ranger).
+   Générée à partir des prérequis + environnement de la fiche. Cases persistantes.
+   ============================================================ */
+function labChecklist(f){
+  const d = f.demo || {};
+  const blob = (d.env||'') + ' ' + JSON.stringify(d.tools||[]);
+  const isDocker = /docker|juice ?shop|dvwa|conteneur/i.test(blob);
+  const isVM = /\bvm\b|kali|metasploitable|windows|machine|émulateur|gns3|vulnhub/i.test(blob);
+  const n = (d.steps||[]).length;
+
+  const prep = [
+    "Périmètre OK : la cible m'appartient ou est de labo — jamais un tiers (art. 323 code pénal).",
+    "Prérequis réunis (voir « Avant de commencer » plus haut)."
+  ];
+  if(isVM) prep.push("Snapshot de la VM fait : retour arrière facile si ça casse.");
+  prep.push("Réseau isolé (host-only), déconnecté d'Internet si possible.");
+
+  const faire = [];
+  if(n) faire.push("Réaliser les " + n + " étapes de l'atelier, dans l'ordre.");
+  faire.push("Adapter les commandes à mon labo (IP, nom de cible, chemins).");
+
+  const verif = [
+    "L'atelier a produit le résultat attendu — pas seulement un message d'erreur.",
+    "Parade testée (onglet « Défendre ») : une fois la protection en place, l'attaque échoue.",
+    "Trace repérée (onglet « Détecter ») : je sais ce qui aurait alerté un défenseur."
+  ];
+
+  const ranger = [];
+  if(isDocker) ranger.push("Conteneur de test arrêté / supprimé (docker stop / rm).");
+  if(isVM) ranger.push("Snapshot restauré (ou VM éteinte) pour repartir propre.");
+  ranger.push("Fichiers temporaires et captures sensibles supprimés.");
+  ranger.push("Retenir : une phrase sur ce que j'ai appris + la contre-mesure clé.");
+
+  return [["Préparer","🧰",prep],["Faire","⚙️",faire],["Vérifier","🔍",verif],["Ranger","🧹",ranger]];
+}
+
+function renderChecklist(f){
+  const groups = labChecklist(f);
+  const ls = labSet();
+  let total=0, done=0; let body='';
+  groups.forEach((grp,gi)=>{
+    const [label,icon,items]=grp;
+    body += `<div class="ckgroup"><div class="ckgh"><span class="cki" aria-hidden="true">${icon}</span>${esc(label)}</div>`;
+    items.forEach((it,i)=>{
+      const key=f.id+'#ck#'+gi+'#'+i, on=ls.has(key); total++; if(on)done++;
+      body += `<label class="ckitem${on?' on':''}"><input type="checkbox" data-ck="${key}"${on?' checked':''}><span>${esc(it)}</span></label>`;
+    });
+    body += `</div>`;
+  });
+  return `<details class="checklist"><summary><span class="cktitle">✓ Checklist de labo</span><span class="cksum">${done}/${total}</span><span class="tcar" aria-hidden="true">▾</span></summary>`
+    + `<div class="ckbody"><p class="ckintro">Un rituel sûr et reproductible : <b>prépare</b>, <b>fais</b>, <b>vérifie</b>, <b>range</b>. Ce que tu coches reste sur cet appareil.</p>${body}</div></details>`;
+}
+
 
 function renderHome(){
   const rs = readSet();
@@ -5957,6 +6041,7 @@ function renderFiche(f){
   if(f.prereq) g += `<div class="field"><div class="flabel atk"><span class="ftxt">Avant de commencer</span></div><div class="fbodywrap"><ul class="prereq">${f.prereq.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div></div>`;
   if(f.demo) g += `<div class="field">${renderDemo(f.demo, f.id)}</div>`;
   if(f.phases) g += `<details class="overview"><summary>Vue d'ensemble — les ${f.phases.length} étapes</summary><ol class="phases">${f.phases.map(p=>`<li>${esc(p)}</li>`).join('')}</ol></details>`;
+  if(f.demo && typeof renderChecklist==='function') g += renderChecklist(f);
   if(g) groups.push(['deroule','Atelier','atk',g]);
   // Détecter
   g = '';
