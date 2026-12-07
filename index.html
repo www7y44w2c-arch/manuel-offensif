@@ -405,6 +405,36 @@ a.brand:hover{text-decoration:none}
 .prog .ph b{color:var(--ink); font-family:var(--mono); font-size:1.3rem}
 .prog .pc{font-family:var(--mono); color:var(--ember); font-weight:600}
 .prog .clink{display:flex; justify-content:center; margin-top:14px; text-align:center}
+.clink.pdone{background:var(--green-soft); color:var(--green); border-color:var(--green); display:flex; justify-content:center; margin-top:14px}
+/* carte « Démarrer ici » (accueil) */
+.homecard.start{display:flex; align-items:center; gap:14px; text-decoration:none; background:linear-gradient(120deg,var(--ember-soft),var(--paper)); border-color:var(--ember)}
+.homecard.start .sti{flex:0 0 auto; width:38px; height:38px; display:flex; align-items:center; justify-content:center; border-radius:11px; background:var(--ember); color:#1b1207; font-size:1rem}
+.homecard.start .stx{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px}
+.homecard.start .stx b{color:var(--ink); font-size:1rem}
+.homecard.start .stx span{color:var(--ink-soft); font-size:.82rem}
+.homecard.start .sgo{flex:0 0 auto; color:var(--ember); font-size:1.2rem}
+/* vue parcours guidé */
+.pstage{margin:18px 0 0}
+.psh{display:flex; align-items:center; gap:10px; margin:0 0 9px}
+.psnum{flex:0 0 auto; width:26px; height:26px; display:flex; align-items:center; justify-content:center; border-radius:8px; background:var(--ember-soft); color:var(--ember); border:1px solid var(--ember); font-family:var(--mono); font-weight:700; font-size:.82rem}
+.psh .pst{flex:1 1 auto; min-width:0; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}
+.psh .pst b{font-size:1.02rem}
+.psm{flex:0 0 auto; font-family:var(--mono); font-size:.74rem; color:var(--faint); background:var(--rail); border:1px solid var(--line); border-radius:999px; padding:2px 9px}
+.plist{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px}
+.pli a{display:flex; align-items:center; gap:11px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); text-decoration:none; color:var(--ink)}
+.pli a:hover{border-color:var(--ember)}
+.pli .pix{flex:0 0 auto; width:26px; height:26px; display:flex; align-items:center; justify-content:center; border-radius:7px; background:var(--rail); color:var(--ink-soft); font-family:var(--mono); font-size:.8rem; border:1px solid var(--line)}
+.pli.read .pix{background:var(--green-soft); color:var(--green); border-color:var(--green)}
+.pli.read .pnm{color:var(--faint)}
+.pli .pnm{flex:1 1 auto; min-width:0; font-size:.9rem}
+.pli .pst2{flex:0 0 auto; opacity:.8; font-size:.8rem}
+/* pied de fiche : navigation du parcours */
+.pathnav{margin:16px 0 2px; padding-top:14px; border-top:1px dashed var(--line); display:flex; flex-direction:column; gap:9px}
+.pathpos{font-family:var(--mono); font-size:.72rem; letter-spacing:.04em; color:var(--faint)}
+.pathbtns{display:flex; gap:9px; flex-wrap:wrap}
+.pathbtn{flex:1 1 auto; text-align:center; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--ink); text-decoration:none; font-size:.86rem; font-weight:600}
+.pathbtn.next{background:var(--ember); color:#1b1207; border-color:var(--ember)}
+.pathbtn:hover{border-color:var(--ember)}
 
 .bar{display:block; height:5px; border-radius:99px; background:var(--line); overflow:hidden}
 .bar.big{height:9px}
@@ -586,7 +616,7 @@ details.tool .tinst code{background:var(--topbar); border:1px solid var(--line);
 <nav class="tabbar" aria-label="Navigation principale">
   <button class="tab" data-key="accueil" data-go="accueil"><span class="ti" aria-hidden="true">⌂</span>Accueil</button>
   <button class="tab" data-key="chapitres" data-go="chapitres"><span class="ti" aria-hidden="true">▦</span>Chapitres</button>
-  <button class="tab" data-key="parcours" data-go="annexeD"><span class="ti" aria-hidden="true">➜</span>Parcours</button>
+  <button class="tab" data-key="parcours" data-go="demarrer"><span class="ti" aria-hidden="true">➜</span>Parcours</button>
   <button class="tab" data-key="index" data-go="index"><span class="ti" aria-hidden="true">⌗</span>Index</button>
 </nav>
 
@@ -595,7 +625,7 @@ details.tool .tinst code{background:var(--topbar); border:1px solid var(--line);
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v2.8 — Codex : commande toujours entièrement visible (passage à la ligne), fenêtre « s'entraîner » retirée";
+const VERSION = "v2.9 — Codex : parcours guidé « Démarrer ici » (92 fiches du plus simple au plus dur, étape suivante, progression)";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -5408,7 +5438,7 @@ function updateTabbar(){
   let key = 'chapitres';
   if(h==='' || h==='accueil') key='accueil';
   else if(h==='index') key='index';
-  else if(h==='annexeD') key='parcours';
+  else if(h==='demarrer' || h==='annexeD') key='parcours';
   document.querySelectorAll('.tabbar .tab').forEach(t=>{
     if(t.dataset.key===key) t.setAttribute('aria-current','page'); else t.removeAttribute('aria-current');
   });
@@ -5485,6 +5515,55 @@ function tile(c, rs){
 }
 
 /* ---------- accueil : tableau de bord ---------- */
+const PATH = ["recon-osint","net-sniffing","flood-direct","bruteforce-dict","recon-nmap","recon-dns","recon-web","mitm","arp-spoofing","dns-spoofing","dhcp-attacks","syn-flood","amplification","dos-applicatif","wifi-deauth","wps-attack","sqli","command-injection","xss","csrf","file-inclusion","idor","clickjacking","subdomain-takeover","spraying-stuffing","offline-cracking","suid-abuse","sudo-misconfig","keylogger-infostealer","phishing","vishing-smishing","pretexting-psycho","cloud-storage-misconfig","weak-hashing","insecure-storage-mobile","prompt-injection","sensitive-info-disclosure","llmnr-poisoning","vlan-hopping","session-hijacking","wpa-handshake","evil-twin","blind-sqli","xxe","nosql-ldap-injection","ssrf","cors-misconfig","cache-poisoning","api-abuse","mfa-bypass","kerberoasting","asrep-roasting","pth-ptt","cron-path-caps","integer-format-string","deserialization","ransomware-wiper","rat-botnet","bec","cloud-metadata","supply-chain-dep","cicd-pipeline","badusb","rfid-cloning","apt-killchain","exfiltration","tls-downgrade","insecure-comm-mobile","mobile-binary-tamper","mobile-misconfig-ipc","excessive-agency","ics-protocol-replay","ot-denial-safety","prototype-pollution","request-smuggling","dcsync-ntds","golden-silver-ticket","kernel-exploit","binary-stack-overflow","heap-uaf","rootkit-bootkit","fileless-evasion","evil-maid","lateral-movement","persistence-c2","padding-oracle","nonce-iv-reuse","timing-attack","power-em-sidechannel","microarch-spectre","training-data-poisoning","plc-logic-manipulation"];
+const PATH_TIERS = [
+  {d:1, label:"Premiers pas", ids:["recon-osint","net-sniffing","flood-direct","bruteforce-dict"]},
+  {d:2, label:"Intermédiaire", ids:["recon-nmap","recon-dns","recon-web","mitm","arp-spoofing","dns-spoofing","dhcp-attacks","syn-flood","amplification","dos-applicatif","wifi-deauth","wps-attack","sqli","command-injection","xss","csrf","file-inclusion","idor","clickjacking","subdomain-takeover","spraying-stuffing","offline-cracking","suid-abuse","sudo-misconfig","keylogger-infostealer","phishing","vishing-smishing","pretexting-psycho","cloud-storage-misconfig","weak-hashing","insecure-storage-mobile","prompt-injection","sensitive-info-disclosure"]},
+  {d:3, label:"Avancé", ids:["llmnr-poisoning","vlan-hopping","session-hijacking","wpa-handshake","evil-twin","blind-sqli","xxe","nosql-ldap-injection","ssrf","cors-misconfig","cache-poisoning","api-abuse","mfa-bypass","kerberoasting","asrep-roasting","pth-ptt","cron-path-caps","integer-format-string","deserialization","ransomware-wiper","rat-botnet","bec","cloud-metadata","supply-chain-dep","cicd-pipeline","badusb","rfid-cloning","apt-killchain","exfiltration","tls-downgrade","insecure-comm-mobile","mobile-binary-tamper","mobile-misconfig-ipc","excessive-agency","ics-protocol-replay","ot-denial-safety"]},
+  {d:4, label:"Expert", ids:["prototype-pollution","request-smuggling","dcsync-ntds","golden-silver-ticket","kernel-exploit","binary-stack-overflow","heap-uaf","rootkit-bootkit","fileless-evasion","evil-maid","lateral-movement","persistence-c2","padding-oracle","nonce-iv-reuse","timing-attack","power-em-sidechannel","microarch-spectre","training-data-poisoning","plc-logic-manipulation"]}
+];
+
+/* ---------- parcours guidé (débutant → expert, 92 fiches) ---------- */
+function pathNextId(){
+  const rs = readSet();
+  for(const id of PATH){ if(!rs.has(id)) return id; }
+  return PATH[0];
+}
+function renderParcours(){
+  const rs = readSet();
+  const tot = PATH.length, done = PATH.filter(id=>rs.has(id)).length;
+  const pct = tot ? Math.round(done*100/tot) : 0;
+  const allDone = done===tot;
+  const nextId = pathNextId(), nf = ficheById(nextId);
+  let h = `<div class="chaptag">Parcours guidé</div><h1 class="chtitle">Démarrer ici</h1>`;
+  h += `<p class="chlede">Tout le manuel, rangé du plus simple au plus dur. Avance dans l'ordre : chaque fiche marquée « lue » te fait progresser.</p>`;
+  h += `<div class="homecard prog"><div class="ph"><span><b>${done}</b> / ${tot} fiches lues</span><span class="pc">${pct}%</span></div><span class="bar big"><i style="--p:${pct}%"></i></span>`;
+  h += allDone ? `<span class="clink pdone">✓ Parcours terminé — bravo&nbsp;!</span>`
+              : `<a class="clink" href="#${nextId}">${done ? 'Reprendre' : 'Commencer'} : ${esc(nf.nameFr)}</a>`;
+  h += `</div>`;
+  let n = 0;
+  PATH_TIERS.forEach((t,ti)=>{
+    const tl = t.ids.length, tr = t.ids.filter(id=>rs.has(id)).length;
+    h += `<div class="pstage"><div class="psh"><span class="psnum">${ti+1}</span><span class="pst"><b>${esc(t.label)}</b> <span class="stars" aria-hidden="true">${stars(t.d)}</span></span><span class="psm">${tr}/${tl}</span></div>`;
+    h += `<ol class="plist">`;
+    t.ids.forEach(id=>{ n++; const f=ficheById(id); const r=rs.has(id);
+      h += `<li class="pli${r?' read':''}"><a href="#${id}"><span class="pix">${r?'✓':n}</span><span class="pnm">${esc(f.nameFr)}</span><span class="pst2"><span class="stars" aria-hidden="true">${stars(f.diff)}</span></span></a></li>`;
+    });
+    h += `</ol></div>`;
+  });
+  return h;
+}
+function pathFooter(id){
+  const i = PATH.indexOf(id); if(i<0) return '';
+  const prev = i>0 ? PATH[i-1] : null, next = i<PATH.length-1 ? PATH[i+1] : null;
+  let h = `<div class="pathnav"><span class="pathpos">Étape ${i+1} / ${PATH.length} du parcours guidé</span><div class="pathbtns">`;
+  if(prev){ const pf=ficheById(prev); h += `<a class="pathbtn prev" href="#${prev}" title="${esc(pf.nameFr)}">← Précédente</a>`; }
+  if(next){ const nf=ficheById(next); h += `<a class="pathbtn next" href="#${next}" title="${esc(nf.nameFr)}">Étape suivante →</a>`; }
+  else { h += `<a class="pathbtn next" href="#demarrer">Voir le parcours ✓</a>`; }
+  h += `</div></div>`;
+  return h;
+}
+
 function renderHome(){
   const rs = readSet();
   const fiches = allFiches(), nbFi = fiches.length;
@@ -5516,6 +5595,8 @@ function renderHome(){
     ${lastF ? `<a class="clink" href="#${lastF.id}">Reprendre : ${esc(lastF.nameFr)}</a>`
             : `<a class="clink" href="#ch0">Commencer par le cadre et l'éthique</a>`}
   </div>`;
+
+  h += `<a class="homecard start" href="#demarrer"><span class="sti" aria-hidden="true">▶</span><span class="stx"><b>Démarrer ici — parcours guidé</b><span>Les ${nbFi} fiches dans l'ordre, du plus simple au plus dur · ${nbRead}/${nbFi}</span></span><span class="sgo" aria-hidden="true">→</span></a>`;
 
   h += `<div class="hsec"><h2>Par niveau</h2><a href="#index" data-setdiff="0">Index complet</a></div>`;
   h += `<div class="strip">` + [1,2,3,4].map(d=>{
@@ -5640,7 +5721,9 @@ function renderFiche(f){
     panels += `<div class="fpanel${act?' active':''}" role="tabpanel" data-g="${gr[0]}"${act?'':' hidden'}>${gr[3]}</div>`;
   });
   tabs += `</div>`; panels += `</div>`;
-  h += tabs + panels + `</div>`;
+  h += tabs + panels;
+  if(typeof pathFooter==='function') h += pathFooter(f.id);
+  h += `</div>`;
   return h;
 }
 function field(n, body){
@@ -5970,6 +6053,7 @@ function route(){
   closeNav();
   if(hash==='' || hash==='accueil'){ paint(renderHome()); window.scrollTo(0,0); markActive('accueil'); return; }
   if(hash==='chapitres'){ paint(renderChapters()); window.scrollTo(0,0); markActive('chapitres'); return; }
+  if(hash==='demarrer'){ paint(renderParcours()); window.scrollTo(0,0); markActive('parcours'); return; }
   if(hash==='index'){ paint(renderIndex()); applyIndexFilter(false); window.scrollTo(0,0); markActive('index'); return; }
   const fiche = ficheById(hash);
   if(fiche){
