@@ -558,6 +558,39 @@ details.tool .tinst code{background:var(--topbar); border:1px solid var(--line);
 .pre{font-size:.72rem; color:var(--green); white-space:nowrap}
 .toolchip code{background:var(--rail); border:1px solid var(--line); border-radius:6px; padding:1px 7px; color:var(--ink); font-size:.82rem; display:inline-block; margin:0 4px 4px 0}
 .toolnote{font-size:.8rem; color:var(--faint); font-style:italic}
+/* glossaire : terme cliquable + bulle */
+.gloss{border:0; background:none; padding:0; margin:0; font:inherit; color:inherit; cursor:pointer;
+  border-bottom:1px dotted var(--ember); line-height:inherit}
+.gloss:hover{color:var(--ember)}
+.glosspop{position:absolute; z-index:60; max-width:300px; background:var(--topbar); color:var(--ink);
+  border:1px solid var(--ember); border-radius:11px; padding:11px 13px; box-shadow:0 10px 30px rgba(0,0,0,.45);
+  animation:gpop .14s ease}
+.glosspop b{display:block; color:var(--ember); font-size:.9rem; margin-bottom:4px}
+.glosspop span{display:block; font-size:.84rem; line-height:1.45; color:var(--ink-soft)}
+@keyframes gpop{from{opacity:0; transform:translateY(-4px)}}
+.glossearch{width:100%; box-sizing:border-box; margin:0 0 14px; padding:11px 14px; border:1px solid var(--line);
+  border-radius:11px; background:var(--surface); color:var(--ink); font:inherit; font-size:.92rem}
+.glossearch:focus{outline:2px solid var(--ember); outline-offset:1px}
+.glosslist{margin:0; display:flex; flex-direction:column; gap:8px}
+.glossitem{border:1px solid var(--line); border-radius:11px; background:var(--surface); padding:11px 14px}
+.glossitem dt{font-weight:700; color:var(--ember); margin:0 0 3px; font-size:.95rem}
+.glossitem dd{margin:0; font-size:.86rem; line-height:1.45; color:var(--ink-soft)}
+/* études de cas */
+details.case{border:1px solid var(--line); border-radius:13px; background:var(--surface); overflow:hidden; margin:0 0 10px}
+details.case>summary{display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer; padding:13px 15px; list-style:none}
+details.case>summary::-webkit-details-marker{display:none}
+.csum{display:flex; flex-direction:column; gap:2px; min-width:0}
+.csum .ct{font-size:1.02rem; color:var(--ink)}
+.csum .cmeta{font-family:var(--mono); font-size:.72rem; color:var(--faint)}
+details.case .cbody{padding:0 15px 15px; border-top:1px solid var(--line)}
+.cres{margin:12px 0 0; font-size:.9rem; line-height:1.5}
+.cblock{margin:14px 0 0}
+.cbk{display:block; font-family:var(--mono); font-size:.64rem; letter-spacing:.1em; text-transform:uppercase; color:var(--ember); margin-bottom:6px}
+.cblock.lesson .cbk{color:var(--green)}
+.cblock.lesson p{margin:0; font-size:.88rem; line-height:1.5; color:var(--ink-soft); background:var(--green-soft); border-left:3px solid var(--green); padding:9px 12px; border-radius:0 8px 8px 0}
+.ctech{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:5px}
+.ctech li{font-size:.86rem; line-height:1.45; color:var(--ink-soft)}
+.ctech a{color:var(--ember); font-weight:600}
 
 .steps{list-style:none; counter-reset:st; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:16px}
 .astep{counter-increment:st; position:relative; padding-left:40px}
@@ -625,7 +658,7 @@ details.tool .tinst code{background:var(--topbar); border:1px solid var(--line);
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v2.9 — Codex : parcours guidé « Démarrer ici » (92 fiches du plus simple au plus dur, étape suivante, progression)";
+const VERSION = "v3.0 — Codex : études de cas réelles (10) + glossaire interactif (49 termes, bulle au toucher dans les fiches)";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -5378,6 +5411,8 @@ function activateSeg(seg){
   });
 }
 view.addEventListener('click', e=>{
+  const gl = e.target.closest('.gloss');
+  if(gl){ if(typeof openGloss==='function') openGloss(gl); e.stopPropagation(); return; }
   const cp = e.target.closest('.copy');
   if(cp){ copyCmd(cp); return; }
   const seg = e.target.closest('.seg');
@@ -5474,7 +5509,7 @@ function ficheById(id){ return allFiches().find(f=>f.id===id); }
 
 /* ---------- navigation rail ---------- */
 function buildRail(){
-  let h = `<a class="navchap special" href="#accueil">⌂ Accueil</a><a class="navchap special" href="#chapitres">▦ Tous les chapitres</a>`;
+  let h = `<a class="navchap special" href="#accueil">⌂ Accueil</a><a class="navchap special" href="#demarrer">➜ Démarrer ici (parcours)</a><a class="navchap special" href="#chapitres">▦ Tous les chapitres</a>`;
   h += `<div class="railhead">Chapitres</div>`;
   BOOK.chapters.forEach(ch=>{
     h += `<a class="navchap" href="#${ch.id}"><span class="n">${ch.num}</span>${esc(ch.title)}</a>`;
@@ -5486,6 +5521,8 @@ function buildRail(){
   });
   h += `<div class="railhead">Annexes</div>`;
   h += `<a class="navchap special" href="#index">⌗ Index des attaques (A→Z)</a>`;
+  h += `<a class="navchap special" href="#cas">◎ Études de cas réelles</a>`;
+  h += `<a class="navchap special" href="#glossaire">📖 Glossaire</a>`;
   rail.innerHTML = h;
 }
 
@@ -5564,6 +5601,207 @@ function pathFooter(id){
   return h;
 }
 
+/* ============================================================
+   ÉTUDES DE CAS RÉELLES — attaques célèbres reliées aux fiches.
+   Résumés pédagogiques simplifiés (faits publics, sans chiffres incertains).
+   ============================================================ */
+const CASES = [
+  {
+    t:"WannaCry", an:"2017", tag:"Rançongiciel",
+    resume:"Un rançongiciel qui s'est répandu tout seul, de machine en machine, en quelques heures à travers le monde. Il chiffrait les fichiers et réclamait une rançon. Il exploitait une faille du partage de fichiers Windows (SMB) pour laquelle un correctif existait déjà — beaucoup ne l'avaient pas appliqué.",
+    tech:[["ransomware-wiper","le cœur : chiffrement des fichiers + demande de rançon"],["lateral-movement","il se propageait seul de machine en machine (comme un ver)"],["kernel-exploit","il s'appuyait sur une faille réseau non corrigée pour entrer"]],
+    lecon:"Appliquer les correctifs vite, segmenter le réseau, et avoir des sauvegardes hors ligne testées."
+  },
+  {
+    t:"Mirai", an:"2016", tag:"Botnet IoT",
+    resume:"Un botnet construit à partir de caméras et box domestiques, en se connectant avec leurs mots de passe par défaut jamais changés. Ce réseau de machines a servi à lancer une des plus grosses attaques par déni de service de l'époque, rendant de grands sites inaccessibles.",
+    tech:[["rat-botnet","des milliers d'objets contrôlés à distance = un botnet"],["bruteforce-dict","entrée par mots de passe par défaut / listes courtes"],["flood-direct","le botnet noyait les cibles de trafic (DDoS)"]],
+    lecon:"Changer les mots de passe par défaut, mettre à jour les objets connectés, et filtrer le trafic d'attaque en amont."
+  },
+  {
+    t:"SolarWinds (Sunburst)", an:"2020", tag:"Chaîne d'approvisionnement",
+    resume:"Des attaquants ont piégé le logiciel de supervision Orion à sa source : une mise à jour officielle, signée, contenait une porte dérobée. Des milliers d'organisations l'ont installée en toute confiance. Les attaquants ont ensuite choisi discrètement leurs cibles de valeur.",
+    tech:[["supply-chain-dep","le code malveillant est entré par un fournisseur de confiance"],["cicd-pipeline","compromission de la chaîne de build du logiciel"],["persistence-c2","présence discrète et pilotée à distance sur la durée"]],
+    lecon:"Vérifier l'intégrité des dépendances et des builds, surveiller les comportements anormaux même d'un logiciel « de confiance »."
+  },
+  {
+    t:"Equifax", an:"2017", tag:"Web / fuite de données",
+    resume:"Une faille connue dans un composant web (Apache Struts), non corrigée à temps, a permis d'exécuter du code sur un serveur exposé. Les attaquants ont circulé et exfiltré les données personnelles d'un très grand nombre de personnes.",
+    tech:[["deserialization","la faille Struts exploitée menait à l'exécution de code"],["file-inclusion","accès au serveur puis aux fichiers/données"],["exfiltration","sortie massive des données personnelles"]],
+    lecon:"Inventorier et corriger les composants tiers, segmenter, chiffrer les données sensibles et surveiller les sorties anormales."
+  },
+  {
+    t:"Target", an:"2013", tag:"Rebond fournisseur",
+    resume:"Les attaquants sont entrés non pas par la cible directe, mais par un prestataire (maintenance de la climatisation) ayant un accès au réseau. De là, ils ont rebondi jusqu'aux caisses et volé des données de cartes bancaires.",
+    tech:[["phishing","compromission initiale du prestataire"],["lateral-movement","rebond du réseau fournisseur vers les caisses"],["exfiltration","sortie des données de cartes"]],
+    lecon:"Cloisonner les accès des tiers, segmenter fort le réseau, surveiller les mouvements est-ouest."
+  },
+  {
+    t:"Colonial Pipeline", an:"2021", tag:"Rançongiciel / impact réel",
+    resume:"Un rançongiciel a paralysé l'informatique d'un grand opérateur d'oléoduc, entraînant l'arrêt préventif de la distribution de carburant. L'entrée se serait faite via un accès distant (VPN) avec un mot de passe compromis et sans double authentification.",
+    tech:[["ransomware-wiper","chiffrement et extorsion"],["spraying-stuffing","identifiants réutilisés / fuités"],["mfa-bypass","absence de second facteur sur l'accès distant"]],
+    lecon:"MFA partout sur les accès distants, séparer informatique de gestion et systèmes industriels, plan de reprise testé."
+  },
+  {
+    t:"Twitter", an:"2020", tag:"Ingénierie sociale",
+    resume:"Des attaquants ont manipulé par téléphone des employés pour obtenir l'accès à des outils internes d'administration, puis ont pris le contrôle de comptes très suivis pour diffuser une arnaque. Pas une faille technique : de la manipulation humaine.",
+    tech:[["vishing-smishing","manipulation des employés par téléphone (vishing)"],["phishing","obtention d'accès par la ruse"],["excessive-agency","outils internes trop puissants, accessibles trop facilement"]],
+    lecon:"Former les équipes, limiter et tracer les outils d'administration, exiger plusieurs validations pour les actions sensibles."
+  },
+  {
+    t:"Stuxnet", an:"2010", tag:"Sabotage industriel (OT)",
+    resume:"Un logiciel malveillant très sophistiqué visait des automates industriels précis pour saboter un procédé physique, tout en affichant aux opérateurs que tout allait bien. Il se propageait notamment par clés USB pour franchir des réseaux isolés.",
+    tech:[["plc-logic-manipulation","modification de la logique des automates"],["badusb","propagation par support USB"],["ot-denial-safety","impact direct sur un procédé physique / la sûreté"]],
+    lecon:"Isoler et surveiller les réseaux industriels, contrôler les supports amovibles, vérifier l'intégrité de la logique des automates."
+  },
+  {
+    t:"Log4Shell", an:"2021", tag:"Faille critique web",
+    resume:"Une faille dans une bibliothèque de journalisation très répandue (Log4j) : il suffisait de faire écrire à l'application une chaîne piégée pour qu'elle aille chercher et exécuter du code distant. Présente dans d'innombrables logiciels, elle a déclenché une course mondiale au correctif.",
+    tech:[["command-injection","une entrée journalisée menait à l'exécution de code"],["ssrf","l'appli allait chercher une ressource distante choisie par l'attaquant"],["supply-chain-dep","faille héritée d'une dépendance omniprésente"]],
+    lecon:"Connaître ses dépendances (inventaire/SBOM), pouvoir corriger vite, et limiter ce que l'application a le droit d'aller chercher."
+  },
+  {
+    t:"Fuite RockYou", an:"2009", tag:"Mots de passe",
+    resume:"Un site a stocké les mots de passe de ses membres en clair. Lors de la fuite, des millions de mots de passe réels se sont retrouvés en liste publique. Cette liste sert encore aujourd'hui de référence pour les attaques par dictionnaire.",
+    tech:[["weak-hashing","mots de passe stockés sans protection correcte"],["offline-cracking","la liste alimente le cassage hors ligne"],["bruteforce-dict","« rockyou.txt » est la wordlist de référence"]],
+    lecon:"Ne jamais stocker un mot de passe en clair : hachage lent et salé, et encourager des mots de passe uniques (gestionnaire)."
+  }
+];
+
+/* ---------- vue études de cas ---------- */
+function renderCases(){
+  let h = `<div class="chaptag">Annexe</div><h1 class="chtitle">Études de cas réelles</h1>`;
+  h += `<p class="chlede">De vraies attaques célèbres, expliquées simplement et reliées aux fiches du manuel. Résumés pédagogiques — pour comprendre comment les pièces s'assemblent dans la vraie vie.</p>`;
+  CASES.forEach(c=>{
+    h += `<details class="case"><summary><span class="csum"><b class="ct">${esc(c.t)}</b><span class="cmeta">${esc(c.an)} · ${esc(c.tag)}</span></span><span class="tcar" aria-hidden="true">▾</span></summary>`;
+    h += `<div class="cbody">`;
+    h += `<p class="cres">${esc(c.resume)}</p>`;
+    h += `<div class="cblock"><span class="cbk">Les techniques en jeu</span><ul class="ctech">`;
+    c.tech.forEach(([id,why])=>{ const f=ficheById(id); const nm=f?f.nameFr:id;
+      h += `<li><a href="#${id}">${esc(nm)}</a> — ${esc(why)}</li>`; });
+    h += `</ul></div>`;
+    h += `<div class="cblock lesson"><span class="cbk">La leçon</span><p>${esc(c.lecon)}</p></div>`;
+    h += `</div></details>`;
+  });
+  h += `<p class="homelegal">⚠️ Résumés simplifiés à but pédagogique. On étudie ces cas pour mieux détecter et défendre, jamais pour reproduire une attaque contre un tiers.</p>`;
+  return h;
+}
+
+/* ============================================================
+   GLOSSAIRE INTERACTIF — définitions simples + bulle au toucher.
+   ============================================================ */
+const TERMS = {
+  "hash":"Empreinte numérique d'une donnée : une suite de caractères calculée à partir d'un texte (ex. un mot de passe). On ne peut pas revenir en arrière facilement.",
+  "payload":"La « charge utile » : la partie d'une attaque qui agit réellement (le code ou la donnée qui fait l'effet voulu).",
+  "shell":"Un accès en ligne de commande à une machine. « Obtenir un shell », c'est pouvoir taper des commandes sur la cible.",
+  "exploit":"Un bout de code ou une technique qui tire parti d'une faille précise pour en faire quelque chose (souvent exécuter du code).",
+  "port":"Une « porte » numérotée sur une machine : chaque service réseau (web, mail…) écoute sur un port.",
+  "proxy":"Un intermédiaire par lequel passe le trafic réseau. Il peut l'observer ou le modifier.",
+  "paquet":"Un petit morceau de données qui circule sur le réseau. Un message est découpé en paquets.",
+  "protocole":"Un langage commun que des machines suivent pour se comprendre (HTTP, DNS, TCP…).",
+  "chiffrement":"Rendre une donnée illisible sans la bonne clé, pour la protéger.",
+  "salage":"Ajouter une valeur aléatoire (le « sel ») à un mot de passe avant de le hacher, pour que deux mots de passe identiques n'aient pas la même empreinte.",
+  "force brute":"Essayer énormément de combinaisons jusqu'à trouver la bonne (mot de passe, clé…).",
+  "dictionnaire":"Attaque qui teste une liste de candidats probables (mots de passe courants) plutôt que toutes les combinaisons.",
+  "injection":"Glisser des données piégées dans une entrée pour qu'elles soient interprétées comme des instructions par le système.",
+  "session":"La période pendant laquelle tu es connecté à un service ; elle est suivie par un identifiant (souvent un cookie).",
+  "cookie":"Un petit fichier que le site dépose dans ton navigateur, souvent pour te garder connecté.",
+  "jeton":"Une preuve d'identité ou de droit, remise après connexion, présentée à chaque requête (token).",
+  "token":"Un jeton : une preuve d'identité ou de droit, présentée à chaque requête à la place du mot de passe.",
+  "authentification":"Prouver qui tu es (mot de passe, code, empreinte…).",
+  "autorisation":"Décider ce que tu as le droit de faire une fois identifié.",
+  "privilège":"Le niveau de droits d'un compte. « Élever ses privilèges » = obtenir plus de pouvoir que prévu.",
+  "root":"Le compte tout-puissant sous Linux (l'équivalent d'administrateur). Qui a root contrôle la machine.",
+  "noyau":"Le cœur du système d'exploitation, qui gère la mémoire, le matériel et les droits (kernel).",
+  "binaire":"Un programme sous sa forme exécutable (compilée), pas son code source.",
+  "pile":"Zone de mémoire d'un programme qui gère les appels de fonctions et leurs variables locales (stack).",
+  "tas":"Zone de mémoire où un programme alloue des données à la volée pendant son exécution (heap).",
+  "sérialisation":"Transformer un objet (en mémoire) en une suite d'octets pour le stocker ou l'envoyer ; la désérialisation fait l'inverse.",
+  "cache":"Une mémoire intermédiaire qui garde des réponses pour les reservir vite sans tout recalculer.",
+  "VLAN":"Un découpage logique d'un réseau en zones séparées, même sur le même matériel.",
+  "homme du milieu":"Se placer entre deux machines qui croient se parler directement, pour écouter ou modifier (MITM).",
+  "sniffing":"Écouter et enregistrer le trafic qui passe sur le réseau.",
+  "handshake":"L'échange initial par lequel deux machines (ou un appareil et un Wi-Fi) établissent une connexion.",
+  "SSID":"Le nom d'un réseau Wi-Fi.",
+  "SUID":"Un réglage Linux qui fait tourner un programme avec les droits de son propriétaire (souvent root) au lieu de ceux de l'utilisateur.",
+  "cron":"Le planificateur de tâches sous Linux : il lance des programmes à heures fixes.",
+  "botnet":"Un réseau de machines infectées, pilotées à distance par un attaquant.",
+  "backdoor":"Une « porte dérobée » : un accès caché laissé pour revenir discrètement plus tard.",
+  "persistance":"Les techniques pour rester sur une machine après un redémarrage ou un premier nettoyage.",
+  "exfiltration":"Faire sortir discrètement des données volées hors du réseau de la victime.",
+  "phishing":"Hameçonnage : un message qui imite une source de confiance pour te pousser à cliquer ou livrer tes identifiants.",
+  "LLM":"Un grand modèle de langage, l'IA derrière les assistants comme ChatGPT.",
+  "prompt":"Les instructions / le texte qu'on donne en entrée à une IA.",
+  "automate":"Un petit ordinateur industriel (PLC) qui pilote une machine ou un procédé physique.",
+  "Modbus":"Un protocole industriel ancien et très répandu, souvent sans authentification.",
+  "NTLM":"Un ancien mécanisme d'authentification Windows ; son empreinte peut être capturée et réutilisée.",
+  "Kerberos":"Le système de tickets qui gère l'authentification dans un domaine Windows (Active Directory).",
+  "CVE":"L'identifiant public d'une vulnérabilité connue (ex. CVE-2021-44228).",
+  "SOC":"L'équipe et les outils qui surveillent, détectent et répondent aux incidents de sécurité en continu.",
+  "EDR":"Un outil de sécurité installé sur les postes qui détecte et bloque les comportements malveillants.",
+  "C2":"L'infrastructure de « commande et contrôle » par laquelle un attaquant pilote ses machines compromises."
+};
+
+function escRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\function renderHome(){'); }
+let GLOSS_KEYS=null;
+function glossKeys(){ if(!GLOSS_KEYS) GLOSS_KEYS=Object.keys(TERMS).sort((a,b)=>b.length-a.length); return GLOSS_KEYS; }
+
+/* enrobe la 1re occurrence de chaque terme dans un bouton cliquable */
+function linkGlossary(root){
+  if(!root || typeof TERMS==='undefined') return;
+  glossKeys().forEach(key=>{
+    const re=new RegExp('(^|[^0-9A-Za-zÀ-ÿ])('+escRe(key)+')(?![0-9A-Za-zÀ-ÿ])','i');
+    const walker=document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(n){
+        const p=n.parentNode; if(!p) return NodeFilter.FILTER_REJECT;
+        if(['A','CODE','BUTTON','SUMMARY','H1','H2','KBD','SCRIPT','STYLE'].includes(p.nodeName)) return NodeFilter.FILTER_REJECT;
+        if(p.closest && p.closest('.gloss,.cmd,.refs,.ftabs,.badges,.chaptag,.setup')) return NodeFilter.FILTER_REJECT;
+        return re.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      }
+    });
+    const node=walker.nextNode(); if(!node) return;
+    const m=re.exec(node.nodeValue); if(!m) return;
+    const start=m.index+m[1].length;
+    const after=node.splitText(start); after.splitText(m[2].length);
+    const btn=document.createElement('button');
+    btn.type='button'; btn.className='gloss'; btn.dataset.term=key; btn.textContent=after.nodeValue;
+    after.parentNode.replaceChild(btn, after);
+  });
+}
+
+/* bulle de définition */
+let glossPop=null;
+function closeGloss(){ if(glossPop){ glossPop.remove(); glossPop=null; } }
+function openGloss(btn){
+  closeGloss();
+  const def=TERMS[btn.dataset.term]; if(!def) return;
+  const pop=document.createElement('div'); pop.className='glosspop';
+  pop.innerHTML=`<b>${esc(btn.textContent)}</b><span>${esc(def)}</span>`;
+  document.body.appendChild(pop);
+  const r=btn.getBoundingClientRect();
+  const pw=Math.min(300, window.innerWidth-24);
+  pop.style.width=pw+'px';
+  pop.style.top=(r.bottom+window.scrollY+6)+'px';
+  let left=r.left+window.scrollX;
+  const maxL=window.scrollX+window.innerWidth-12-pw;
+  if(left>maxL) left=maxL;
+  if(left<window.scrollX+12) left=window.scrollX+12;
+  pop.style.left=left+'px';
+  glossPop=pop;
+}
+
+/* vue glossaire (liste cherchable) */
+function renderGlossary(){
+  const keys=Object.keys(TERMS).sort((a,b)=>a.localeCompare(b,'fr'));
+  let h=`<div class="chaptag">Annexe</div><h1 class="chtitle">Glossaire</h1>`;
+  h+=`<p class="chlede">Tous les termes expliqués simplement. Astuce : dans les fiches, les mots soulignés en pointillé s'ouvrent d'un toucher.</p>`;
+  h+=`<input type="search" class="glossearch" id="glossearch" placeholder="Chercher un terme…" aria-label="Chercher un terme" autocomplete="off">`;
+  h+=`<dl class="glosslist">`;
+  keys.forEach(k=>{ h+=`<div class="glossitem"><dt>${esc(k)}</dt><dd>${esc(TERMS[k])}</dd></div>`; });
+  h+=`</dl>`;
+  return h;
+}
+
 function renderHome(){
   const rs = readSet();
   const fiches = allFiches(), nbFi = fiches.length;
@@ -5611,6 +5849,11 @@ function renderHome(){
     h += `<div class="hsec"><h2>Parcours d'attaque</h2><a href="#annexeD">Ouvrir l'annexe</a></div>`;
     h += `<div class="strip">${parcours.map((s,i)=>`<a class="pcard" href="#annexeD"><span class="pn">Parcours ${i+1}</span><span class="pt">${esc(s.title.replace(/^Parcours\s*\d+\s*[—–:-]\s*/,''))}</span></a>`).join('')}</div>`;
   }
+  h += `<div class="hsec"><h2>Pour comprendre</h2></div>`;
+  h += `<div class="strip">`
+     + `<a class="pcard" href="#cas"><span class="pn">◎ Études de cas</span><span class="pt">De vraies attaques célèbres, reliées aux fiches</span></a>`
+     + `<a class="pcard" href="#glossaire"><span class="pn">📖 Glossaire</span><span class="pt">Tous les termes expliqués simplement</span></a>`
+     + `</div>`;
   h += `<p class="homelegal">⚠️ Pratique uniquement sur tes propres systèmes ou avec une autorisation écrite (art. 323-1 et s. du code pénal). Ta progression reste sur cet appareil.</p>`;
   return h;
 }
@@ -6050,10 +6293,12 @@ function markActive(id){
 }
 function route(){
   const hash = decodeURIComponent(location.hash.slice(1));
-  closeNav();
+  closeNav(); if(typeof closeGloss==='function') closeGloss();
   if(hash==='' || hash==='accueil'){ paint(renderHome()); window.scrollTo(0,0); markActive('accueil'); return; }
   if(hash==='chapitres'){ paint(renderChapters()); window.scrollTo(0,0); markActive('chapitres'); return; }
   if(hash==='demarrer'){ paint(renderParcours()); window.scrollTo(0,0); markActive('parcours'); return; }
+  if(hash==='cas'){ paint(renderCases()); window.scrollTo(0,0); markActive('cas'); return; }
+  if(hash==='glossaire'){ paint(renderGlossary()); wireGlossSearch(); window.scrollTo(0,0); markActive('glossaire'); return; }
   if(hash==='index'){ paint(renderIndex()); applyIndexFilter(false); window.scrollTo(0,0); markActive('index'); return; }
   const fiche = ficheById(hash);
   if(fiche){
@@ -6061,6 +6306,7 @@ function route(){
     const ch = BOOK.chapters.find(c=>c.id===fiche.chid);
     paint(ch.kind==='attacks'?renderAttacks(ch):renderMethod(ch));
     markActive(ch.id);
+    if(typeof linkGlossary==='function') linkGlossary(view);
     const el = document.getElementById(hash);
     if(el) el.scrollIntoView({behavior:'instant',block:'start'});
     return;
@@ -6068,8 +6314,22 @@ function route(){
   const ch = BOOK.chapters.find(c=>c.id===hash) || BOOK.chapters[0];
   paint(ch.kind==='attacks'?renderAttacks(ch):renderMethod(ch));
   markActive(ch.id);
+  if(typeof linkGlossary==='function') linkGlossary(view);
   window.scrollTo(0,0);
 }
+function wireGlossSearch(){
+  const inp = document.getElementById('glossearch'); if(!inp) return;
+  inp.addEventListener('input', ()=>{
+    const q = inp.value.trim().toLowerCase();
+    view.querySelectorAll('.glossitem').forEach(it=>{
+      it.style.display = (!q || it.textContent.toLowerCase().includes(q)) ? '' : 'none';
+    });
+  });
+}
+/* ferme la bulle de glossaire au clic extérieur / Échap / défilement */
+document.addEventListener('click', e=>{ if(typeof glossPop!=='undefined' && glossPop && !e.target.closest('.glosspop') && !e.target.closest('.gloss')) closeGloss(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && typeof closeGloss==='function') closeGloss(); });
+window.addEventListener('scroll', ()=>{ if(typeof glossPop!=='undefined' && glossPop) closeGloss(); }, {passive:true});
 
 /* ---------- search box ---------- */
 let searchTimer=null;
