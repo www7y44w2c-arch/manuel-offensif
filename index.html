@@ -509,6 +509,25 @@ a.brand:hover{text-decoration:none}
 .setup .sk{flex:0 0 94px; font-family:var(--mono); font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; color:var(--ember)}
 .setup .sv{color:var(--ink-soft); min-width:0}
 .setup .sv code{background:var(--rail); border:1px solid var(--line); border-radius:6px; padding:1px 7px; margin:0 4px 4px 0; display:inline-block; color:var(--ink)}
+.enclair{margin:0 0 14px; padding:11px 14px; background:var(--ember-soft); border-left:3px solid var(--ember); border-radius:0 9px 9px 0; font-size:.92rem; line-height:1.5; color:var(--ink)}
+.enclair .eck{display:block; font-family:var(--mono); font-size:.64rem; letter-spacing:.1em; text-transform:uppercase; color:var(--ember); margin-bottom:4px}
+.setup .srow-tools{flex-direction:column; align-items:stretch; gap:7px}
+.setup .srow-tools .sk{flex:0 0 auto}
+.toolwrap{display:flex; flex-direction:column; gap:6px; min-width:0}
+details.tool{border:1px solid var(--line); border-radius:9px; background:var(--rail); overflow:hidden}
+details.tool>summary{display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; padding:8px 11px; list-style:none}
+details.tool>summary::-webkit-details-marker{display:none}
+details.tool .tname code{background:var(--topbar); border:1px solid var(--line); border-radius:6px; padding:1px 8px; color:var(--ember); font-size:.82rem}
+.tnote{font-size:.74rem; color:var(--faint)}
+details.tool .tcar{color:var(--faint); font-size:.78rem; transition:transform .18s ease; flex:0 0 auto}
+details.tool[open] .tcar{transform:rotate(180deg)}
+details.tool .tbody{padding:0 12px 11px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:2px}
+details.tool .tbody p{margin:7px 0 0; font-size:.84rem; line-height:1.45; color:var(--ink-soft)}
+details.tool .tk{display:inline-block; font-weight:600; color:var(--ink); margin-right:5px}
+details.tool .tinst code{background:var(--topbar); border:1px solid var(--line); border-radius:6px; padding:1px 7px; color:var(--ink); font-size:.8rem; user-select:all}
+.pre{font-size:.72rem; color:var(--green); white-space:nowrap}
+.toolchip code{background:var(--rail); border:1px solid var(--line); border-radius:6px; padding:1px 7px; color:var(--ink); font-size:.82rem; display:inline-block; margin:0 4px 4px 0}
+.toolnote{font-size:.8rem; color:var(--faint); font-style:italic}
 
 .steps{list-style:none; counter-reset:st; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:16px}
 .astep{counter-increment:st; position:relative; padding-left:40px}
@@ -589,7 +608,7 @@ a.brand:hover{text-decoration:none}
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v2.6 — Codex : bouton « s'entraîner » par étape (retaper la commande de mémoire, rien ne s'exécute)";
+const VERSION = "v2.7 — Codex : « En clair » par fiche + boîte à outils dépliable (c'est quoi / à quoi ça sert / comment l'installer)";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -5669,16 +5688,219 @@ const LS_LAB = 'codex-lab';
 function labSet(){ try{ return new Set(JSON.parse(localStorage.getItem(LS_LAB)||'[]')); }catch(e){ return new Set(); } }
 function saveLab(s){ try{ localStorage.setItem(LS_LAB, JSON.stringify([...s])); }catch(e){} }
 
+/* ============================================================
+   BOÎTE À OUTILS + RÉSUMÉS « EN CLAIR »  (débutant, part de zéro)
+   Écrit une fois, appliqué aux 92 ateliers. Rien ne s'exécute.
+   ============================================================ */
+const TOOLKIT = {
+  "whois":{what:"interroge les registres publics pour savoir qui a enregistré un nom de domaine et quand.", use:"récolter des infos de départ sur une cible (propriétaire, dates, serveurs).", install:"sudo apt install whois", pre:true},
+  "dig":{what:"pose des questions au système des noms de domaine (DNS) : quelle adresse IP, quels serveurs mail, etc.", use:"explorer la configuration DNS d'un domaine.", install:"sudo apt install dnsutils", pre:true},
+  "theharvester":{what:"ramasse automatiquement e-mails, sous-domaines et noms liés à un domaine sur des sources publiques.", use:"dresser une première carte d'une cible sans la toucher.", install:"sudo apt install theharvester", pre:true},
+  "crt.sh":{what:"un site web qui liste les certificats TLS émis pour un domaine (donc ses sous-domaines).", use:"trouver des sous-domaines oubliés depuis un simple navigateur.", install:"site web : https://crt.sh (rien à installer)", pre:false},
+  "nmap":{what:"le scanner de réseau de référence : il découvre machines, ports ouverts et services.", use:"cartographier ce qui est allumé et joignable sur une cible.", install:"sudo apt install nmap", pre:true},
+  "whatweb":{what:"identifie les technologies d'un site web (serveur, CMS, frameworks).", use:"savoir à quoi tu as affaire avant d'aller plus loin.", install:"sudo apt install whatweb", pre:true},
+  "ffuf":{what:"teste très vite des milliers de noms d'URL pour trouver pages et dossiers cachés (fuzzing).", use:"découvrir le contenu non lié d'un site web.", install:"sudo apt install ffuf", pre:true},
+  "gobuster":{what:"force brute de chemins, sous-domaines et noms DNS, rapide, en ligne de commande.", use:"alternative à ffuf pour la découverte de contenu.", install:"sudo apt install gobuster", pre:true},
+  "seclists":{what:"une énorme collection de listes de mots (mots de passe, noms de fichiers, etc.).", use:"servir de carburant aux outils de fuzzing et de force brute.", install:"sudo apt install seclists", pre:true},
+  "bettercap":{what:"couteau suisse des attaques réseau local (MITM, ARP, DNS, sniffing).", use:"se placer au milieu du trafic et l'observer ou le modifier.", install:"sudo apt install bettercap", pre:true},
+  "ettercap":{what:"outil classique d'attaque homme-du-milieu sur réseau local.", use:"détourner et inspecter le trafic entre machines.", install:"sudo apt install ettercap-graphical", pre:true},
+  "wireshark":{what:"l'analyseur de trafic de référence : il capture et décortique chaque paquet réseau.", use:"lire en détail ce qui circule sur le réseau.", install:"sudo apt install wireshark", pre:true},
+  "tshark":{what:"la version ligne de commande de Wireshark.", use:"capturer et filtrer du trafic dans un terminal ou un script.", install:"sudo apt install tshark", pre:true},
+  "tcpdump":{what:"capteur de paquets réseau léger, en ligne de commande, présent partout.", use:"enregistrer du trafic vite fait, même sans interface graphique.", install:"sudo apt install tcpdump", pre:true},
+  "arpspoof":{what:"outil simple pour envoyer de faux messages ARP (de la suite dsniff).", use:"rediriger le trafic d'une victime vers soi sur le LAN.", install:"sudo apt install dsniff", pre:true},
+  "responder":{what:"répond aux requêtes de résolution de noms de Windows (LLMNR/NBT-NS) pour piéger les machines.", use:"capturer des empreintes d'authentification NTLM sur un réseau Windows.", install:"sudo apt install responder", pre:true},
+  "yersinia":{what:"outil d'attaque des protocoles de niveau 2 (DHCP, STP, VLAN…).", use:"épuiser un DHCP, jouer avec les VLAN, etc.", install:"sudo apt install yersinia", pre:true},
+  "dnsmasq":{what:"petit serveur DHCP/DNS léger.", use:"monter un faux serveur DHCP/DNS en labo.", install:"sudo apt install dnsmasq", pre:false},
+  "hping3":{what:"générateur de paquets réseau sur mesure (TCP/UDP/ICMP).", use:"fabriquer du trafic précis pour tester SYN flood, inondations, etc.", install:"sudo apt install hping3", pre:true},
+  "iperf3":{what:"mesure le débit réseau entre deux machines.", use:"mesurer, en labo, l'effet d'une inondation sur le lien.", install:"sudo apt install iperf3", pre:false},
+  "slowhttptest":{what:"teste la résistance d'un serveur web aux attaques « lentes » (Slowloris & co.).", use:"épuiser les connexions d'un serveur avec très peu de trafic, en labo.", install:"sudo apt install slowhttptest", pre:true},
+  "hcxdumptool":{what:"capture le matériel d'authentification Wi-Fi (handshake, PMKID).", use:"récupérer de quoi tenter de casser une clé WPA2 hors ligne.", install:"sudo apt install hcxdumptool", pre:true},
+  "hcxpcapngtool":{what:"convertit les captures Wi-Fi au format attendu par les casseurs de hash.", use:"préparer la capture pour hashcat.", install:"sudo apt install hcxtools", pre:true},
+  "hashcat":{what:"le casseur de mots de passe par excellence, très rapide sur carte graphique (GPU).", use:"retrouver un mot de passe à partir de son empreinte (hash), hors ligne.", install:"sudo apt install hashcat", pre:true},
+  "aireplay-ng":{what:"injecte des trames Wi-Fi (dont la désauthentification), de la suite aircrack-ng.", use:"éjecter des clients d'un réseau Wi-Fi, en labo.", install:"sudo apt install aircrack-ng", pre:true},
+  "airodump-ng":{what:"écoute et liste les réseaux et clients Wi-Fi autour (suite aircrack-ng).", use:"repérer les réseaux et capturer des handshakes.", install:"sudo apt install aircrack-ng", pre:true},
+  "hostapd":{what:"transforme une carte Wi-Fi en point d'accès.", use:"monter un faux point d'accès (evil twin) en labo.", install:"sudo apt install hostapd", pre:false},
+  "wifiphisher":{what:"automatise les attaques de point d'accès jumeau avec portail captif.", use:"démontrer un evil twin de bout en bout, en labo.", install:"sudo apt install wifiphisher", pre:false},
+  "wash":{what:"repère les points d'accès dont le WPS est activé.", use:"trouver des cibles WPS, en labo.", install:"sudo apt install reaver", pre:true},
+  "reaver":{what:"attaque le code PIN WPS d'un point d'accès.", use:"retrouver une clé WPA2 via WPS, en labo autorisé.", install:"sudo apt install reaver", pre:true},
+  "bully":{what:"autre outil d'attaque du PIN WPS.", use:"alternative à reaver.", install:"sudo apt install bully", pre:true},
+  "sqlmap":{what:"automatise la détection et l'exploitation des injections SQL.", use:"confirmer et exploiter une SQLi sur une cible de labo.", install:"sudo apt install sqlmap", pre:true},
+  "navigateur":{what:"ton navigateur web (Firefox est livré avec Kali), avec ses outils développeur (F12).", use:"tester manuellement une appli web et inspecter requêtes et cookies.", install:"déjà installé (Firefox/Chromium)", pre:true},
+  "console navigateur":{what:"la console JavaScript des outils développeur du navigateur (F12).", use:"exécuter du JS et inspecter les objets d'une page, en labo.", install:"déjà dans ton navigateur (touche F12)", pre:true},
+  "navigateur (outils dev)":{what:"les outils développeur du navigateur (F12) : réseau, stockage, console.", use:"inspecter cookies, requêtes et stockage d'une page.", install:"déjà dans ton navigateur (touche F12)", pre:true},
+  "burp suite":{what:"le proxy d'interception web de référence : il met en pause, lit et rejoue chaque requête HTTP.", use:"intercepter, modifier et rejouer les requêtes d'une appli web.", install:"livré avec Kali — sinon https://portswigger.net (édition gratuite)", pre:true},
+  "burp intruder":{what:"le module de Burp qui envoie des séries de requêtes automatisées (fuzzing, force brute).", use:"tester beaucoup de valeurs sur un même point d'entrée.", install:"inclus dans Burp Suite", pre:true},
+  "postman":{what:"client graphique pour construire et envoyer des requêtes d'API.", use:"explorer et tester une API REST/GraphQL.", install:"https://www.postman.com/downloads/", pre:false},
+  "hydra":{what:"outil de force brute en ligne contre de nombreux services (SSH, FTP, HTTP…).", use:"tester des mots de passe contre un service d'authentification, en labo.", install:"sudo apt install hydra", pre:true},
+  "wfuzz":{what:"fuzzer web polyvalent (paramètres, formulaires, chemins).", use:"automatiser des tests de valeurs sur une appli web.", install:"sudo apt install wfuzz", pre:true},
+  "john":{what:"John the Ripper : casseur de mots de passe hors ligne, très polyvalent.", use:"retrouver des mots de passe à partir de hash capturés.", install:"sudo apt install john", pre:true},
+  "hashid":{what:"devine le type d'un hash à partir de sa forme.", use:"savoir quel algorithme indiquer à hashcat/john.", install:"sudo apt install hashid", pre:true},
+  "impacket":{what:"une boîte à outils Python de scripts réseau Windows/AD (psexec, secretsdump, GetUserSPNs…).", use:"mener des attaques Active Directory depuis Linux, en labo.", install:"pipx install impacket (souvent déjà dans Kali)", pre:true},
+  "rubeus":{what:"outil Windows (C#) spécialisé dans l'abus de Kerberos.", use:"demander, forger et rejouer des tickets Kerberos, en labo AD.", install:"binaire à compiler : github.com/GhostPack/Rubeus", pre:false},
+  "mimikatz":{what:"l'outil Windows emblématique d'extraction de secrets (mots de passe, tickets, hash) depuis la mémoire.", use:"récupérer identifiants et tickets sur une machine Windows, en labo.", install:"binaire Windows : github.com/gentilkiwi/mimikatz", pre:false},
+  "find":{what:"commande Linux standard pour chercher des fichiers selon des critères.", use:"repérer par exemple les binaires SUID inhabituels.", install:"déjà présent sur tout Linux", pre:true},
+  "gtfobins":{what:"un site web qui recense comment abuser de binaires Unix courants quand ils sont mal configurés.", use:"trouver la technique d'élévation adaptée à un binaire donné.", install:"site web : https://gtfobins.github.io", pre:false},
+  "linpeas":{what:"script qui passe en revue une machine Linux et met en évidence les pistes d'élévation de privilèges.", use:"énumérer automatiquement les faiblesses locales, en labo.", install:"script : github.com/carlospolop/PEASS-ng", pre:false},
+  "sudo":{what:"la commande qui exécute un programme avec d'autres droits (souvent root).", use:"ici, on étudie ses règles mal configurées.", install:"déjà présent sur la plupart des Linux", pre:true},
+  "pspy":{what:"observe les processus et tâches planifiées sans être root.", use:"repérer un cron root exploitable, en labo.", install:"binaire : github.com/DominicBreuker/pspy", pre:false},
+  "getcap":{what:"liste les « capabilities » (droits fins) accordées aux binaires.", use:"trouver un binaire aux droits trop larges.", install:"sudo apt install libcap2-bin", pre:true},
+  "uname":{what:"affiche la version du noyau et du système.", use:"savoir quel noyau cibler pour un exploit, en labo.", install:"déjà présent sur tout Linux", pre:true},
+  "gcc":{what:"le compilateur C standard sous Linux.", use:"compiler un exploit ou un petit programme de test.", install:"sudo apt install gcc", pre:true},
+  "checksec":{what:"affiche les protections d'un binaire (NX, ASLR, canari, PIE).", use:"savoir à quoi s'attendre avant d'exploiter un binaire, en labo.", install:"sudo apt install checksec", pre:true},
+  "gdb":{what:"le débogueur C/C++ de référence ; pwndbg est un greffon orienté exploitation.", use:"observer pas à pas la mémoire d'un programme, en labo.", install:"sudo apt install gdb (+ pwndbg : github.com/pwndbg/pwndbg)", pre:true},
+  "gdb/pwndbg":{what:"le débogueur gdb équipé du greffon pwndbg, taillé pour l'exploitation de binaires.", use:"observer et manipuler pas à pas la mémoire d'un programme, en labo.", install:"sudo apt install gdb (+ pwndbg : github.com/pwndbg/pwndbg)", pre:true},
+  "airgeddon":{what:"script tout-en-un qui automatise les attaques Wi-Fi (handshake, evil twin, WPS).", use:"enchaîner les étapes d'une attaque Wi-Fi, en labo autorisé.", install:"script : github.com/v1s1t0r1sh3r3/airgeddon", pre:false},
+  "pwntools":{what:"bibliothèque Python qui facilite l'écriture d'exploits.", use:"automatiser l'interaction avec un binaire vulnérable, en labo.", install:"pipx install pwntools", pre:true},
+  "ysoserial":{what:"génère des charges de désérialisation Java (gadget chains).", use:"démontrer une désérialisation Java non sûre, en labo.", install:"jar : github.com/frohoff/ysoserial", pre:false},
+  "phpggc":{what:"génère des charges de désérialisation PHP.", use:"démontrer une désérialisation PHP non sûre, en labo.", install:"github.com/ambionics/phpggc", pre:false},
+  "procmon":{what:"Process Monitor (Sysinternals) : montre en temps réel fichiers, registre et processus sous Windows.", use:"observer le comportement d'un malware dans une VM isolée.", install:"Sysinternals (Microsoft) : télécharger sur learn.microsoft.com", pre:false},
+  "pestudio":{what:"analyse statique d'un exécutable Windows (sans le lancer).", use:"inspecter un binaire suspect en sécurité, en labo.", install:"https://www.winitor.com", pre:false},
+  "volatility":{what:"analyse le contenu de la mémoire vive (RAM) capturée d'une machine.", use:"retrouver processus et artefacts cachés d'un malware, en labo.", install:"pipx install volatility3", pre:false},
+  "sysmon":{what:"outil Windows (Sysinternals) qui journalise finement l'activité du système.", use:"détecter des comportements malveillants, côté défense.", install:"Sysinternals (Microsoft) : télécharger sur learn.microsoft.com", pre:false},
+  "gophish":{what:"plateforme open source pour mener des campagnes de phishing de sensibilisation.", use:"simuler un phishing avec autorisation, en interne.", install:"binaire : github.com/gophish/gophish", pre:false},
+  "cyberchef":{what:"« couteau suisse » web pour encoder, décoder, chiffrer, analyser des données.", use:"manipuler et comprendre des données (base64, hex, crypto) dans le navigateur.", install:"web : https://gchq.github.io/CyberChef (ou hors ligne)", pre:false},
+  "testssl.sh":{what:"script qui audite la configuration TLS/SSL d'un serveur.", use:"repérer protocoles et chiffrements obsolètes.", install:"sudo apt install testssl.sh", pre:true},
+  "mitre att&ck navigator":{what:"outil web pour visualiser et annoter les techniques d'attaque du référentiel MITRE ATT&CK.", use:"cartographier les étapes d'une attaque ciblée.", install:"web : https://mitre-attack.github.io/attack-navigator", pre:false},
+  "subfinder":{what:"découvre rapidement les sous-domaines d'un domaine via des sources passives.", use:"énumérer les sous-domaines sans fuzzing bruyant.", install:"sudo apt install subfinder", pre:true},
+  "dnsenum":{what:"énumère les informations DNS et les sous-domaines d'un domaine.", use:"compléter la cartographie DNS.", install:"sudo apt install dnsenum", pre:true}
+};
+
+/* ---- Résumés « en clair » (une phrase sans jargon), par fiche ---- */
+const PLAIN = {
+  "recon-osint":"Tu rassembles tout ce qui traîne déjà en public sur une cible (site, réseaux sociaux, registres) sans jamais toucher à ses machines — comme enquêter avec l'annuaire et la presse.",
+  "recon-nmap":"Tu frappes à chaque porte d'une machine pour voir lesquelles sont ouvertes et quel service se cache derrière.",
+  "recon-dns":"Tu dresses la liste complète des adresses d'un domaine, y compris les sous-domaines oubliés (preprod, admin) affichés nulle part.",
+  "recon-web":"Tu essaies des noms de pages et de dossiers courants pour trouver les coins d'un site qui ne sont dans aucun menu.",
+  "mitm":"Tu te glisses entre deux machines qui croient se parler en direct, pour tout écouter — ou modifier — au passage.",
+  "arp-spoofing":"Sur le réseau local, tu mens sur ton identité pour que le trafic des autres passe d'abord par toi au lieu d'aller droit au routeur.",
+  "dns-spoofing":"Quand la victime demande « c'est quoi l'adresse de ce site ? », tu réponds avant le vrai serveur pour l'envoyer sur ta fausse page.",
+  "llmnr-poisoning":"Quand un PC Windows crie sur le réseau « quelqu'un connaît cette machine ? », tu réponds « oui, moi ! » pour lui soutirer son empreinte de mot de passe.",
+  "dhcp-attacks":"Soit tu vides le stock d'adresses du vrai serveur réseau, soit tu te fais passer pour lui afin de distribuer aux victimes une config piégée.",
+  "net-sniffing":"Tu poses une oreille sur le câble et tu enregistres tout ce qui passe, à la recherche d'infos en clair.",
+  "vlan-hopping":"Tu contournes les « cloisons » censées séparer un réseau en zones, pour atteindre une zone interdite.",
+  "session-hijacking":"Tu voles le « ticket » qui prouve qu'un utilisateur est déjà connecté, pour te faire passer pour lui sans jamais connaître son mot de passe.",
+  "syn-flood":"Tu ouvres des milliers de connexions à moitié et tu ne les termines jamais, jusqu'à ce que le serveur n'ait plus de place pour les vrais visiteurs.",
+  "flood-direct":"Tu noies la cible sous un déluge de paquets jusqu'à ce qu'elle sature et ne réponde plus.",
+  "amplification":"Tu envoies une mini-question à des serveurs mal réglés en te faisant passer pour la victime : ils répondent à la victime par une énorme réponse.",
+  "dos-applicatif":"Avec très peu de trafic, tu épuises les ressources d'une appli en exploitant sa façon de traiter les requêtes, sans saturer le tuyau.",
+  "wpa-handshake":"Tu captures la « poignée de main » entre un appareil et le Wi-Fi, puis tu essaies de deviner la clé tranquillement sur ta machine.",
+  "wifi-deauth":"Tu envoies de faux ordres « déconnecte-toi » pour éjecter des appareils d'un réseau Wi-Fi.",
+  "evil-twin":"Tu montes un faux réseau Wi-Fi qui copie le nom d'un vrai, pour que des appareils s'y connectent et passent par toi.",
+  "wps-attack":"Tu attaques le petit code PIN de connexion simplifiée (WPS) pour récupérer la clé Wi-Fi sans casser le mot de passe lui-même.",
+  "sqli":"Tu glisses un bout de langage de base de données dans un champ de formulaire pour détourner la requête que le site envoie à sa base.",
+  "blind-sqli":"Même idée que l'injection SQL, mais le site n'affiche rien : tu devines l'info à partir de ses réactions (vrai/faux) ou du temps de réponse.",
+  "command-injection":"Tu glisses une commande système dans un champ, et le serveur l'exécute pour toi.",
+  "xxe":"Tu profites d'un lecteur de fichiers XML trop naïf pour lui faire lire des fichiers du serveur ou appeler des adresses internes.",
+  "nosql-ldap-injection":"Même principe que l'injection SQL, mais appliqué aux annuaires (LDAP) et aux bases modernes (NoSQL) qui ont leur propre langage.",
+  "xss":"Tu fais afficher par un site un bout de code qui s'exécutera ensuite dans le navigateur des autres visiteurs.",
+  "csrf":"Tu piéges une victime déjà connectée pour que son navigateur exécute une action à son insu sur un site, puisqu'il y joint ses cookies tout seul.",
+  "ssrf":"Tu amènes le serveur lui-même à aller chercher une adresse que tu choisis, souvent des ressources internes normalement inaccessibles.",
+  "file-inclusion":"Tu manipules un chemin de fichier pour lui faire lire des fichiers hors du dossier prévu, ou inclure un fichier piégé.",
+  "idor":"Tu changes un simple numéro dans l'URL (facture n°123 → 124) et tu accèdes aux données d'un autre utilisateur, car le site ne vérifie pas tes droits.",
+  "clickjacking":"Tu poses le vrai site, invisible, par-dessus une page piège : la victime croit cliquer sur un bouton anodin mais clique en réalité sur le vrai site.",
+  "cors-misconfig":"Tu exploites une règle de partage entre sites trop laxiste pour lire, depuis ton site, les données d'un autre site au nom de la victime.",
+  "prototype-pollution":"En JavaScript, tu glisses une propriété dans le « moule » commun à tous les objets, ce qui déraille le comportement de l'appli.",
+  "request-smuggling":"Tu profites d'un désaccord entre deux serveurs sur « où s'arrête une requête » pour cacher une requête dans une autre.",
+  "cache-poisoning":"Tu empoisonnes le cache web pour qu'il serve ta version piégée à tous, ou qu'il y range une page privée que tu récupères ensuite.",
+  "api-abuse":"Tu exploites les faiblesses propres aux API : droits mal vérifiés, champs qu'on ne devrait pas pouvoir modifier, absence de limite.",
+  "subdomain-takeover":"Un sous-domaine pointe vers un service externe abandonné : tu ré-enregistres ce service et tu récupères le sous-domaine.",
+  "bruteforce-dict":"Tu testes des mots de passe en rafale : soit toutes les combinaisons, soit une liste de candidats probables.",
+  "spraying-stuffing":"Tu testes UN mot de passe courant sur BEAUCOUP de comptes (spraying), ou tu rejoues des couples identifiant/mot de passe issus de fuites (stuffing).",
+  "offline-cracking":"Tu as capturé des empreintes de mots de passe : tu calcules des milliards de candidats sur ta machine pour retrouver les mots de passe d'origine.",
+  "mfa-bypass":"Tu franchis la double authentification sans le second facteur : en lassant la victime de notifications, en volant sa session, ou en interceptant en direct.",
+  "kerberoasting":"Avec un simple compte du domaine, tu demandes des « tickets » de comptes de service, puis tu casses leur partie chiffrée pour retrouver leur mot de passe.",
+  "asrep-roasting":"Pour les comptes mal réglés, tu récupères une réponse d'authentification même sans compte valide, puis tu la casses tranquillement.",
+  "pth-ptt":"Tu réutilises directement un secret volé (empreinte ou ticket) pour te connecter, sans jamais connaître le mot de passe en clair.",
+  "dcsync-ntds":"Tu te fais passer pour un contrôleur de domaine et tu demandes « donne-moi tous les mots de passe », ou tu copies directement la base des secrets.",
+  "golden-silver-ticket":"Avec la bonne clé maîtresse volée, tu fabriques de faux tickets d'accès valides : l'un ouvre tout le domaine, l'autre un service précis.",
+  "suid-abuse":"Tu repères un programme qui tourne avec les droits de root et tu t'en sers comme d'un passe pour devenir root à ton tour.",
+  "sudo-misconfig":"Une règle sudo trop généreuse te laisse lancer une commande en root : tu la détournes pour obtenir un vrai shell root.",
+  "cron-path-caps":"Tu exploites une tâche automatique de root, un chemin mal défini ou un droit trop large accordé à un programme pour grimper en privilèges.",
+  "kernel-exploit":"Quand rien d'autre ne marche, tu exploites un bug du cœur du système (noyau) pour passer root d'un coup.",
+  "binary-stack-overflow":"Tu écris plus de données que prévu dans une zone mémoire, jusqu'à écraser l'« adresse de retour » et détourner le programme vers ton code.",
+  "heap-uaf":"Tu corromps la mémoire allouée à la volée, soit en débordant un bloc, soit en réutilisant un pointeur vers une zone déjà libérée.",
+  "integer-format-string":"Deux bugs discrets : un calcul qui déborde et produit une taille aberrante, ou une entrée utilisée comme format d'affichage qui laisse lire/écrire la mémoire.",
+  "deserialization":"Un programme reconstruit un objet à partir de données que tu contrôles : tu en profites pour lui faire créer des objets piégés et exécuter du code.",
+  "ransomware-wiper":"Un malware chiffre les fichiers de la victime et réclame une rançon (ransomware), ou les détruit pour de bon (wiper). Ici on l'observe en labo, on ne le fabrique pas.",
+  "rootkit-bootkit":"Un malware qui se cache très profond dans le système, voire avant son démarrage, pour rester invisible et survivre aux nettoyages. On étudie comment le détecter.",
+  "keylogger-infostealer":"Des logiciels espions : l'un note tes frappes clavier, l'autre siphonne d'un coup mots de passe et cookies stockés. On apprend à les repérer.",
+  "rat-botnet":"Un outil qui donne à l'attaquant la télécommande d'une machine ; en multipliant les machines on obtient un botnet piloté à distance. On étudie ses traces.",
+  "fileless-evasion":"Un malware qui vit en mémoire sans poser de fichier sur le disque, et ruse pour échapper aux antivirus. On apprend à le détecter.",
+  "phishing":"Tu envoies un message qui imite une source de confiance pour pousser la victime à cliquer, ouvrir une pièce jointe ou livrer ses identifiants (avec autorisation uniquement).",
+  "bec":"Tu usurpes ou compromets l'e-mail d'un dirigeant ou fournisseur pour obtenir, par la seule persuasion, un virement ou un changement de RIB. On étudie la parade.",
+  "vishing-smishing":"Même idée que le phishing, mais par téléphone (vishing), SMS (smishing) ou QR code (quishing). On travaille la sensibilisation.",
+  "pretexting-psycho":"Les ficelles de la manipulation humaine : fausse identité, appât, se faufiler derrière quelqu'un, faire peur. On apprend à ne pas se faire avoir.",
+  "cloud-storage-misconfig":"Un espace de stockage en ligne (type « seau » S3) laissé ouvert au public expose des données qui devraient être privées.",
+  "cloud-metadata":"Tu interroges l'adresse interne secrète d'une machine cloud pour lui voler les identifiants temporaires de son rôle.",
+  "supply-chain-dep":"Tu piéges une bibliothèque dont dépendent plein de projets (paquet malveillant, faute de frappe dans le nom) pour contaminer tous ceux qui l'installent. On étudie la défense.",
+  "cicd-pipeline":"Tu compromets la chaîne qui construit et déploie un logiciel (workflow, secret, runner) pour glisser du code dans le produit livré. On étudie la défense.",
+  "badusb":"Une clé USB piégée se fait passer pour un clavier et « tape » toute seule des commandes à toute vitesse dès qu'on la branche.",
+  "rfid-cloning":"Tu lis et recopies un badge d'accès sans contact pour en fabriquer un double et passer un contrôle physique (en test autorisé).",
+  "evil-maid":"Profitant d'un appareil laissé seul quelques minutes, tu le piéges avant même que le système démarre (hôtel, bureau). On étudie comment s'en protéger.",
+  "apt-killchain":"La vue d'ensemble : le déroulé type d'une attaque ciblée, étape par étape, de la reconnaissance jusqu'à l'objectif.",
+  "lateral-movement":"Une fois une machine prise, tu rebondis de poste en poste à l'intérieur du réseau pour atteindre les systèmes qui valent cher.",
+  "persistence-c2":"Tu t'installes durablement sur la cible et tu gardes un canal discret pour la piloter de l'extérieur, afin de survivre aux redémarrages. On étudie la détection.",
+  "exfiltration":"Tu fais sortir discrètement les données volées hors du réseau de la victime, souvent le but final d'une attaque. On étudie comment le repérer.",
+  "weak-hashing":"Quand un site range les mots de passe avec une protection trop faible (ou en clair), une fuite de la base les rend triviaux à récupérer.",
+  "padding-oracle":"Un système qui te dit (par une erreur ou un délai) si un déchiffrement « colle » : en posant plein de questions, tu déchiffres sans avoir la clé.",
+  "nonce-iv-reuse":"Réutiliser une valeur censée être unique, ou tirer un « hasard » prévisible, suffit à casser les garanties du chiffrement.",
+  "tls-downgrade":"Tu forces une connexion sécurisée à retomber sur une vieille version faible du chiffrement, plus facile à casser.",
+  "timing-attack":"Tu mesures très finement le temps de réponse d'un système : s'il dépend du secret, ce temps te le révèle petit à petit.",
+  "power-em-sidechannel":"Tu « écoutes » la consommation électrique ou les ondes d'une puce pendant qu'elle chiffre, pour en déduire sa clé. Étude conceptuelle, matériel spécialisé.",
+  "microarch-spectre":"Tu exploites les raccourcis internes du processeur (il devine à l'avance) pour lire, via les traces laissées en cache, des données interdites.",
+  "insecure-storage-mobile":"Une appli mobile range des données sensibles sur le téléphone sans protection : accessibles si l'appareil est perdu, rooté ou sauvegardé.",
+  "insecure-comm-mobile":"Une appli mobile envoie ses données mal chiffrées (ou accepte n'importe quel certificat) : on peut les intercepter sur un Wi-Fi hostile.",
+  "mobile-binary-tamper":"L'appli n'est pas protégée contre la rétro-ingénierie : on la décompile, on y lit des secrets codés en dur, on la modifie.",
+  "mobile-misconfig-ipc":"Des morceaux de l'appli sont exposés par erreur aux autres applis du téléphone, qui peuvent en abuser.",
+  "prompt-injection":"Tu glisses des instructions dans ce que lit une IA (directement ou cachées dans un document) pour détourner son comportement.",
+  "sensitive-info-disclosure":"Tu amènes une IA à révéler ce qu'elle devrait taire : données personnelles, secrets, sa consigne système.",
+  "training-data-poisoning":"Tu glisses des données malveillantes dans ce qui entraîne ou alimente un modèle, pour biaiser ses réponses ou y cacher une porte dérobée. On étudie la défense.",
+  "excessive-agency":"Une IA a trop de pouvoirs d'action et sa sortie est suivie sans vérification : une simple manipulation se transforme alors en vrais dégâts. On étudie la parade.",
+  "ics-protocol-replay":"Tu exploites un protocole industriel sans mot de passe (type Modbus) pour lire/écrire des valeurs ou rejouer des commandes, sur un banc de test virtuel.",
+  "plc-logic-manipulation":"Tu modifies le programme d'un automate industriel pour changer le procédé physique qu'il pilote, sur simulateur. Jamais sur un vrai système.",
+  "ot-denial-safety":"Tu rends indisponible un équipement industriel pour empêcher de superviser ou piloter le procédé — avec un risque réel pour la sûreté. Sur banc de test uniquement."
+};
+
+/* ---- rendu d'un outil : carte dépliable si connu, puce sinon ---- */
+function renderOneTool(raw){
+  const noteMatch = raw.match(/\(([^)]*)\)/);
+  const note = noteMatch ? noteMatch[1] : '';
+  const name = raw.replace(/\([^)]*\)/g,'').trim();
+  const info = TOOLKIT[name.toLowerCase()];
+  if(info){
+    return `<details class="tool"><summary><span class="tname"><code>${esc(name)}</code>${note?` <span class="tnote">${esc(note)}</span>`:''}</span><span class="tcar" aria-hidden="true">▾</span></summary>`
+      + `<div class="tbody">`
+      + `<p><span class="tk">🔧 C'est quoi&nbsp;?</span> ${esc(info.what)}</p>`
+      + `<p><span class="tk">🎯 À quoi ça sert</span> ${esc(info.use)}</p>`
+      + `<p class="tinst"><span class="tk">📦 Installer</span> <code>${esc(info.install)}</code>${info.pre?` <span class="pre">souvent déjà dans Kali</span>`:''}</p>`
+      + `</div></details>`;
+  }
+  if(/^\(/.test(raw)) return `<span class="toolnote">${esc(raw.replace(/^\(|\)$/g,''))}</span>`;
+  return `<span class="toolchip"><code>${esc(name)}</code>${note?` <span class="tnote">${esc(note)}</span>`:''}</span>`;
+}
+function renderTools(tools){
+  return tools.map(t=>{
+    const parts = t.split(' / ');
+    const splittable = parts.length>1 && parts.every(p=>{
+      const n = p.replace(/\([^)]*\)/g,'').trim().toLowerCase();
+      return TOOLKIT[n] || n.length>=6;
+    });
+    return (splittable?parts:[t]).map(renderOneTool).join('');
+  }).join('');
+}
+
+
 function renderDemo(d, fid){
   const ls = labSet();
   const nb = d.steps.length;
   const done = d.steps.filter((s,i)=>ls.has(fid+'#'+i)).length;
   let h = `<div class="atelier">`;
   h += `<div class="atbar"><span class="atlab">⟩ Atelier labo</span><span class="atcount">${done}/${nb} étapes</span></div>`;
+  if(typeof PLAIN!=='undefined' && PLAIN[fid]) h += `<div class="enclair"><span class="eck">En clair</span>${esc(PLAIN[fid])}</div>`;
   if(d.env || d.tools){
     h += `<div class="setup">`;
     if(d.env) h += `<div class="srow"><span class="sk">Environnement</span><span class="sv">${esc(d.env)}</span></div>`;
-    if(d.tools) h += `<div class="srow"><span class="sk">Outils</span><span class="sv">${d.tools.map(t=>`<code>${esc(t)}</code>`).join(' ')}</span></div>`;
+    if(d.tools) h += `<div class="srow srow-tools"><span class="sk">Outils</span><div class="toolwrap">${renderTools(d.tools)}</div></div>`;
     h += `</div>`;
   }
   h += `<ol class="steps">`;
