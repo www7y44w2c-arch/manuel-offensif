@@ -257,6 +257,10 @@ html[data-theme="dark"] .cover{background:#0b0f18; border:1px solid var(--line)}
 .clink.ghost{background:transparent; color:#fff; border-color:rgba(255,255,255,.28)}
 .clink:hover{text-decoration:none; transform:translateY(-1px)}
 .clink.ghost:hover{border-color:#8fb6ec}
+.hero3d{position:relative; width:100%; height:clamp(180px,34vw,250px); margin:-4px 0 16px}
+.hero3d canvas{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab}
+.hero3d canvas:active{cursor:grabbing}
+.hero3d .hint{position:absolute; left:0; bottom:2px; font-family:var(--mono); font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; color:#6b7b9c; pointer-events:none}
 
 @media (max-width:900px){
   .shell{grid-template-columns:1fr}
@@ -364,7 +368,7 @@ html[data-theme="dark"] .cover{background:#0b0f18; border:1px solid var(--line)}
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v1.6 — Codex : interface app (onglets de fiche, barre du bas, animations)";
+const VERSION = "v1.8 — Codex : hero 3D d'accueil, onglets de fiche, barre du bas, animations";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -4889,6 +4893,90 @@ function paint(html){
   view.innerHTML = html;
   view.classList.remove('vin'); void view.offsetWidth; view.classList.add('vin');
   updateTabbar();
+  mountHero();
+}
+
+/* ---------- hero 3D de l'accueil (réseau filaire, maison, sans lib) ---------- */
+let heroRAF = 0, heroStop = null;
+function mountHero(){
+  if(heroStop){ heroStop(); heroStop = null; }
+  const cv = document.getElementById('hero3d');
+  if(!cv) return;
+  const ctx = cv.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const STEEL = '111,168,232';
+
+  // points sur une sphère (répartition de Fibonacci)
+  const N = 96, pts = [], gold = Math.PI*(3-Math.sqrt(5));
+  for(let i=0;i<N;i++){
+    const y = 1-(i/(N-1))*2, r = Math.sqrt(Math.max(0,1-y*y)), th = gold*i;
+    pts.push([Math.cos(th)*r, y, Math.sin(th)*r]);
+  }
+  // arêtes entre voisins proches
+  const edges=[];
+  for(let i=0;i<N;i++) for(let j=i+1;j<N;j++){
+    const dx=pts[i][0]-pts[j][0], dy=pts[i][1]-pts[j][1], dz=pts[i][2]-pts[j][2];
+    if(dx*dx+dy*dy+dz*dz < 0.17) edges.push([i,j]);
+  }
+
+  let W=0,H=0,DPR=1;
+  function size(){
+    DPR=Math.min(2, window.devicePixelRatio||1);
+    W=cv.clientWidth; H=cv.clientHeight;
+    cv.width=Math.max(1,W*DPR); cv.height=Math.max(1,H*DPR);
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  size();
+  const ro = new ResizeObserver(size); ro.observe(cv);
+
+  let rx=-0.32, ry=0, vry=0.0032, vrx=0, drag=false, px=0, py=0;
+
+  function frame(){
+    if(!reduce){ ry+=vry; rx+=vrx; vrx*=0.94; if(!drag) vry+=(0.0032-vry)*0.02; }
+    const R=Math.min(W,H)*0.42, cx=W/2, cy=H/2, cam=2.6;
+    ctx.clearRect(0,0,W,H);
+    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R*1.9);
+    g.addColorStop(0,'rgba('+STEEL+',0.10)'); g.addColorStop(1,'rgba('+STEEL+',0)');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    const cY=Math.cos(ry),sY=Math.sin(ry),cX=Math.cos(rx),sX=Math.sin(rx);
+    const pr=pts.map(p=>{
+      const x1=p[0]*cY - p[2]*sY, z1=p[0]*sY + p[2]*cY;
+      const y2=p[1]*cX - z1*sX, z2=p[1]*sX + z1*cX;
+      const s=cam/(cam - z2);
+      return [cx + x1*R*s, cy + y2*R*s, z2, s];
+    });
+    ctx.lineWidth=1;
+    edges.forEach(([a,b])=>{
+      const A=pr[a],B=pr[b], al=0.08+((A[3]+B[3])/2-0.7)*0.5;
+      ctx.strokeStyle='rgba('+STEEL+','+Math.max(0.03,al).toFixed(3)+')';
+      ctx.beginPath(); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); ctx.stroke();
+    });
+    pr.forEach(p=>{
+      const al=Math.min(1,0.28+(p[3]-0.7)*1.1), rad=1+(p[3]-0.7)*2.6;
+      ctx.fillStyle='rgba('+STEEL+','+al.toFixed(3)+')';
+      ctx.beginPath(); ctx.arc(p[0],p[1],Math.max(0.6,rad),0,6.283); ctx.fill();
+    });
+    if(!reduce) heroRAF=requestAnimationFrame(frame);
+  }
+
+  const pos=e=>{ const t=e.touches&&e.touches[0]; return t?[t.clientX,t.clientY]:[e.clientX,e.clientY]; };
+  const down=e=>{ drag=true; [px,py]=pos(e); };
+  const move=e=>{ if(!drag) return; const [x,y]=pos(e); vry=(x-px)*0.00035+0.0014; vrx=(y-py)*0.0003; px=x; py=y; };
+  const up=()=>{ drag=false; };
+  cv.addEventListener('pointerdown',down);
+  window.addEventListener('pointermove',move);
+  window.addEventListener('pointerup',up);
+
+  const onVis=()=>{ if(document.hidden){ cancelAnimationFrame(heroRAF); heroRAF=0; } else if(!reduce && !heroRAF){ heroRAF=requestAnimationFrame(frame); } };
+  document.addEventListener('visibilitychange', onVis);
+
+  frame();
+
+  heroStop=()=>{
+    cancelAnimationFrame(heroRAF); heroRAF=0; ro.disconnect();
+    window.removeEventListener('pointermove',move); window.removeEventListener('pointerup',up);
+    document.removeEventListener('visibilitychange', onVis);
+  };
 }
 
 /* ---------- onglets internes d'une fiche ---------- */
@@ -4980,6 +5068,7 @@ function renderCover(){
   const annD = BOOK.chapters.find(c=>c.id==='annexeD');
   const nbPc = annD ? annD.sections.filter(s=>/^Parcours/.test(s.title)).length : 0;
   return `<div class="cover">
+    <div class="hero3d"><canvas id="hero3d"></canvas><span class="hint">glisse pour faire tourner</span></div>
     <div class="ckick">// Manuel offensif · labo white hat</div>
     <h1>Encyclopédie des attaques</h1>
     <p class="clede">Comprendre les techniques offensives pour mieux les détecter et les défendre. Chaque attaque va du mécanisme réel jusqu'à la protection — en labo, et dans un cadre légal.</p>
