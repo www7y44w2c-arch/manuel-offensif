@@ -465,6 +465,78 @@ a.brand:hover{text-decoration:none}
   .strip{margin:0 -14px; padding-left:14px; padding-right:14px; scroll-padding-left:14px}
   .cover.home h1{font-size:1.6rem}
 }
+
+/* ===== v2.2 : filtres de difficulté ===== */
+.filters{display:flex; flex-wrap:wrap; gap:6px; margin:16px 0 0}
+.filters + .filters{margin-top:8px}
+.fchip{appearance:none; -webkit-appearance:none; font:inherit; font-size:.8rem; font-weight:600; display:inline-flex; align-items:center; gap:7px;
+  min-height:40px; padding:6px 13px; border-radius:999px; border:1px solid var(--line); background:var(--paper); color:var(--ink-soft);
+  cursor:pointer; white-space:nowrap; transition:background .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease, transform .12s ease}
+.fchip:hover{border-color:var(--ember); color:var(--ink)}
+.fchip:active{transform:scale(.96)}
+.fchip .fc{font-family:var(--mono); font-size:.7rem; color:var(--faint); background:var(--rail); border-radius:999px; padding:1px 7px}
+.fchip.on{border-color:var(--ember); color:var(--ember); background:var(--ember-soft); box-shadow:0 0 0 3px var(--glow)}
+.fchip.d1.on{border-color:var(--green); color:var(--green); background:var(--green-soft)}
+.fchip.d2.on{border-color:var(--steel); color:var(--steel); background:var(--steel-soft)}
+.fchip.d3.on{border-color:var(--amber); color:var(--amber); background:var(--amber-soft)}
+.fchip.d4.on{border-color:var(--danger); color:var(--danger); background:var(--danger-soft)}
+.fchip.on .fc{color:inherit}
+.fcount{font-family:var(--mono); font-size:.78rem; color:var(--faint); margin:12px 0 0; min-height:1.2em}
+.azcard[hidden]{display:none}
+
+.lvcard{width:146px; min-height:96px; display:flex; flex-direction:column; gap:4px; padding:12px 14px; border-radius:16px;
+  background:var(--paper); border:1px solid var(--line); border-top:3px solid var(--lv); color:var(--ink); box-shadow:var(--shadow);
+  transition:transform .15s ease, box-shadow .2s ease}
+.lvcard:hover{text-decoration:none; box-shadow:0 12px 26px -14px var(--glow)}
+.lvcard:active{transform:scale(.97)}
+.lvcard .stars{color:var(--lv); font-size:.95rem; letter-spacing:2px}
+.lvcard .lt{font-weight:700; font-size:.95rem}
+.lvcard .lm{margin-top:auto; font-family:var(--mono); font-size:.7rem; color:var(--faint)}
+.lvcard.d1{--lv:var(--green)} .lvcard.d2{--lv:var(--steel)} .lvcard.d3{--lv:var(--amber)} .lvcard.d4{--lv:var(--danger)}
+
+@media (max-width:900px){
+  .filters{flex-wrap:nowrap; overflow-x:auto; margin-left:-14px; margin-right:-14px; padding:2px 14px 4px; scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+}
+
+/* ===== v2.3 : atelier guidé ===== */
+.atelier{margin:4px 0}
+.atbar{display:flex; align-items:center; justify-content:space-between; margin:0 0 12px}
+.atlab{font-family:var(--mono); font-size:.76rem; font-weight:600; letter-spacing:.06em; color:var(--ember)}
+.atcount{font-family:var(--mono); font-size:.72rem; color:var(--faint); background:var(--rail); border:1px solid var(--line); border-radius:999px; padding:2px 9px}
+.setup{display:grid; gap:7px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:0 0 16px}
+.setup .srow{display:flex; gap:12px; font-size:.88rem; align-items:baseline}
+.setup .sk{flex:0 0 94px; font-family:var(--mono); font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; color:var(--ember)}
+.setup .sv{color:var(--ink-soft); min-width:0}
+.setup .sv code{background:var(--rail); border:1px solid var(--line); border-radius:6px; padding:1px 7px; margin:0 4px 4px 0; display:inline-block; color:var(--ink)}
+
+.steps{list-style:none; counter-reset:st; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:16px}
+.astep{counter-increment:st; position:relative; padding-left:40px}
+.astep::before{content:counter(st); position:absolute; left:0; top:1px; width:28px; height:28px; border-radius:9px;
+  display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:.84rem; font-weight:700;
+  background:var(--ember-soft); color:var(--ember); border:1px solid var(--ember); transition:background .2s, color .2s, border-color .2s}
+.astep.done::before{content:"✓"; background:var(--green-soft); color:var(--green); border-color:var(--green)}
+.astep.done{opacity:.72}
+.term{display:flex; align-items:stretch; border:1px solid var(--line); border-radius:9px; overflow:hidden}
+.term .cmd{flex:1 1 auto; min-width:0; margin:0; border:0; border-radius:0}
+.copy{flex:0 0 44px; border:0; border-left:1px solid rgba(255,255,255,.08); background:var(--topbar); color:#c7b9a3;
+  cursor:pointer; font-size:1.05rem; transition:color .15s ease, background .15s ease}
+.copy:hover{color:var(--ember); background:#1d1711}
+.copy.done{color:var(--green)}
+.astep .exp{margin:8px 0 0; font-size:.9rem}
+.astep .expect{margin:9px 0 0; font-size:.86rem; color:var(--ink-soft); background:var(--green-soft); border-left:3px solid var(--green); padding:9px 12px; border-radius:0 8px 8px 0}
+.expect .el{display:block; font-family:var(--mono); font-size:.64rem; letter-spacing:.1em; text-transform:uppercase; color:var(--green); margin-bottom:4px}
+.labdone{display:inline-flex; align-items:center; gap:8px; margin:11px 0 0; font-size:.82rem; color:var(--faint); cursor:pointer; user-select:none}
+.labdone input{width:18px; height:18px; accent-color:var(--green); cursor:pointer}
+.labdone.on{color:var(--green); font-weight:600}
+.errs b{display:block; margin-bottom:4px}
+.prereq{margin:4px 0 0}
+.overview{margin:18px 0 2px; border-top:1px dashed var(--line); padding-top:14px}
+.overview summary{cursor:pointer; font-family:var(--mono); font-size:.76rem; letter-spacing:.04em; color:var(--faint); font-weight:600; list-style:none}
+.overview summary::-webkit-details-marker{display:none}
+.overview summary::before{content:"▸ "; color:var(--ember)}
+.overview[open] summary::before{content:"▾ "}
+.overview .phases{margin-top:10px}
 </style>
 </head>
 <body>
@@ -504,7 +576,7 @@ a.brand:hover{text-decoration:none}
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v2.1 — Codex : accueil tableau de bord, sommaire en tuiles, progression de lecture";
+const VERSION = "v2.3 — Codex : atelier guidé (étapes, copier, résultat attendu, cases « fait »), filtres de difficulté";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -5036,7 +5108,7 @@ function paint(html){
 
 /* ---------- entrée en cascade : les ~14 premiers blocs montent l'un après l'autre ---------- */
 function stagger(){
-  const els = view.querySelectorAll('.cstat, .homecard, .tile, .pcard, .clinks .clink, .azcard, .sr, #view > .fiche, #view > .section, #view > .objbox');
+  const els = view.querySelectorAll('.cstat, .homecard, .lvcard, .tile, .pcard, .clinks .clink, .azcard, .sr, #view > .fiche, #view > .section, #view > .objbox');
   els.forEach((el,i)=>{
     if(i < 14){ el.classList.add('rise'); el.style.animationDelay = (i*45)+'ms'; }
   });
@@ -5155,8 +5227,16 @@ function activateSeg(seg){
   });
 }
 view.addEventListener('click', e=>{
+  const cp = e.target.closest('.copy');
+  if(cp){ copyCmd(cp); return; }
   const seg = e.target.closest('.seg');
   if(seg){ activateSeg(seg); return; }
+  const fd = e.target.closest('[data-fdiff]');
+  if(fd){ idxDiff = +fd.dataset.fdiff; applyIndexFilter(true); return; }
+  const fr = e.target.closest('[data-fread]');
+  if(fr){ idxRead = fr.dataset.fread; applyIndexFilter(true); return; }
+  const sd = e.target.closest('[data-setdiff]');
+  if(sd){ idxDiff = +sd.dataset.setdiff; idxRead = 'all'; }   // puis le lien ouvre #index déjà filtré
   const rb = e.target.closest('.readbtn');
   if(rb){
     const rs = readSet(), id = rb.dataset.read, on = !rs.has(id);
@@ -5167,6 +5247,31 @@ view.addEventListener('click', e=>{
     updateChapProgress();
   }
 });
+/* case « fait dans mon labo » */
+view.addEventListener('change', e=>{
+  const cb = e.target.closest('input[data-lab]'); if(!cb) return;
+  const ls = labSet(), id = cb.dataset.lab;
+  cb.checked ? ls.add(id) : ls.delete(id); saveLab(ls);
+  const li = cb.closest('.astep'); if(li) li.classList.toggle('done', cb.checked);
+  cb.closest('.labdone').classList.toggle('on', cb.checked);
+  const at = cb.closest('.atelier');
+  if(at){ const tot = at.querySelectorAll('input[data-lab]').length, dn = at.querySelectorAll('input[data-lab]:checked').length;
+    const c = at.querySelector('.atcount'); if(c) c.textContent = dn+'/'+tot+' étapes'; }
+});
+
+/* copie d'une commande (avec repli si l'API presse-papier est absente) */
+function copyCmd(btn){
+  const txt = decodeURIComponent(btn.dataset.copy);
+  const ok = ()=>{ btn.textContent='✓'; btn.classList.add('done'); setTimeout(()=>{ btn.textContent='⧉'; btn.classList.remove('done'); }, 1200); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(ok).catch(()=>fallbackCopy(txt, ok));
+  } else fallbackCopy(txt, ok);
+}
+function fallbackCopy(txt, ok){
+  try{ const ta=document.createElement('textarea'); ta.value=txt; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); ok(); }catch(e){}
+}
+
 view.addEventListener('keydown', e=>{
   const seg = e.target.closest('.seg'); if(!seg) return;
   if(e.key!=='ArrowRight' && e.key!=='ArrowLeft') return;
@@ -5291,6 +5396,12 @@ function renderHome(){
             : `<a class="clink" href="#ch0">Commencer par le cadre et l'éthique</a>`}
   </div>`;
 
+  h += `<div class="hsec"><h2>Par niveau</h2><a href="#index" data-setdiff="0">Index complet</a></div>`;
+  h += `<div class="strip">` + [1,2,3,4].map(d=>{
+    const fs = fiches.filter(f=>f.diff===d), lu = fs.filter(f=>rs.has(f.id)).length;
+    return `<a class="lvcard d${d}" href="#index" data-setdiff="${d}"><span class="stars" aria-hidden="true">${stars(d)}</span><span class="lt">${DIFF[d][0]}</span><span class="lm">${lu}/${fs.length} lues</span></a>`;
+  }).join('') + `</div>`;
+
   h += `<div class="hsec"><h2>Chapitres</h2><a href="#chapitres">Tout voir</a></div>`;
   h += `<div class="strip">${BOOK.chapters.map(c=>tile(c, rs)).join('')}</div>`;
 
@@ -5378,12 +5489,12 @@ function renderFiche(f){
   // Comprendre
   g = field(1, `<p>${esc(f.definition)}</p>`) + field(2, `<p>${esc(f.objective)}</p>`) + field(3, f.mechanism);
   groups.push(['comprendre','Comprendre','',g]);
-  // Déroulé
+  // Atelier : pratique d'abord (démo guidée), puis prérequis et vue d'ensemble
   g = '';
-  if(f.phases) g += field(4, `<ol class="phases">${f.phases.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>`);
-  if(f.prereq) g += field(5, `<ul>${f.prereq.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`);
-  if(f.demo) g += field(6, renderDemo(f.demo));
-  if(g) groups.push(['deroule','Déroulé','atk',g]);
+  if(f.prereq) g += `<div class="field"><div class="flabel atk"><span class="ftxt">Avant de commencer</span></div><div class="fbodywrap"><ul class="prereq">${f.prereq.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div></div>`;
+  if(f.demo) g += `<div class="field">${renderDemo(f.demo, f.id)}</div>`;
+  if(f.phases) g += `<details class="overview"><summary>Vue d'ensemble — les ${f.phases.length} étapes</summary><ol class="phases">${f.phases.map(p=>`<li>${esc(p)}</li>`).join('')}</ol></details>`;
+  if(g) groups.push(['deroule','Atelier','atk',g]);
   // Détecter
   g = '';
   if(f.ioc) g += field(7, `<ul>${f.ioc.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
@@ -5416,34 +5527,89 @@ function field(n, body){
   const cls = meta[2] ? ' '+meta[2] : '';
   return `<div class="field"><div class="flabel${cls}"><span class="num">${meta[0]}</span><span class="ftxt">${esc(meta[1])}</span></div><div class="fbodywrap">${body}</div></div>`;
 }
-function renderDemo(d){
-  let h = '';
-  if(d.env) h += `<p class="exp"><b>Environnement :</b> ${esc(d.env)}</p>`;
-  if(d.tools) h += `<p class="exp"><b>Outils :</b> ${d.tools.map(t=>`<code>${esc(t)}</code>`).join(', ')}</p>`;
-  h += `<div class="demo">`;
-  d.steps.forEach(s=>{
-    h += `<div class="step"><code class="cmd"><span class="prompt">$ </span>${esc(s.cmd)}</code>`;
-    if(s.exp) h += `<p class="exp">${esc(s.exp)}</p>`;
-    if(s.expect) h += `<div class="expect"><b>Attendu :</b> ${esc(s.expect)}</div>`;
+const LS_LAB = 'codex-lab';
+function labSet(){ try{ return new Set(JSON.parse(localStorage.getItem(LS_LAB)||'[]')); }catch(e){ return new Set(); } }
+function saveLab(s){ try{ localStorage.setItem(LS_LAB, JSON.stringify([...s])); }catch(e){} }
+
+function renderDemo(d, fid){
+  const ls = labSet();
+  const nb = d.steps.length;
+  const done = d.steps.filter((s,i)=>ls.has(fid+'#'+i)).length;
+  let h = `<div class="atelier">`;
+  h += `<div class="atbar"><span class="atlab">⟩ Atelier labo</span><span class="atcount">${done}/${nb} étapes</span></div>`;
+  if(d.env || d.tools){
+    h += `<div class="setup">`;
+    if(d.env) h += `<div class="srow"><span class="sk">Environnement</span><span class="sv">${esc(d.env)}</span></div>`;
+    if(d.tools) h += `<div class="srow"><span class="sk">Outils</span><span class="sv">${d.tools.map(t=>`<code>${esc(t)}</code>`).join(' ')}</span></div>`;
     h += `</div>`;
+  }
+  h += `<ol class="steps">`;
+  d.steps.forEach((s,i)=>{
+    const dn = ls.has(fid+'#'+i);
+    h += `<li class="astep${dn?' done':''}">
+      <div class="term">
+        <code class="cmd"><span class="prompt">$ </span>${esc(s.cmd)}</code>
+        <button type="button" class="copy" data-copy="${encodeURIComponent(s.cmd)}" aria-label="Copier la commande" title="Copier">⧉</button>
+      </div>`;
+    if(s.exp) h += `<p class="exp">${esc(s.exp)}</p>`;
+    if(s.expect) h += `<div class="expect"><span class="el">Résultat attendu</span>${esc(s.expect)}</div>`;
+    h += `<label class="labdone${dn?' on':''}"><input type="checkbox" data-lab="${fid}#${i}"${dn?' checked':''}> fait dans mon labo</label>`;
+    h += `</li>`;
   });
+  h += `</ol>`;
+  if(d.errors) h += `<div class="errs"><b>⚠ Pièges fréquents</b><ul>${d.errors.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`;
   h += `</div>`;
-  if(d.errors) h += `<div class="errs"><b>Erreurs fréquentes.</b><ul>${d.errors.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`;
   return h;
 }
 
 /* ---------- index A→Z ---------- */
+/* filtres de l'index (gardés en mémoire pendant la session) */
+let idxDiff = 0;          // 0 = toutes, 1..4 = niveau
+let idxRead = 'all';      // all | unread | read
 function renderIndex(){
   const list = allFiches().sort((a,b)=>a.nameFr.localeCompare(b.nameFr,'fr'));
-  let h = `<div class="chaptag">Annexe</div><h1 class="chtitle">Index des attaques</h1>`;
-  h += `<p class="chlede">Toutes les fiches par ordre alphabétique. L'index grandira à chaque chapitre ajouté.</p>`;
   const rs = readSet();
+  const cnt = [list.length,0,0,0,0]; list.forEach(f=>cnt[f.diff]++);
+  let h = `<div class="chaptag">Annexe</div><h1 class="chtitle">Index des attaques</h1>`;
+  h += `<p class="chlede">Toutes les fiches par ordre alphabétique. Filtre par niveau ou par lecture.</p>`;
+  h += `<div class="filters" role="group" aria-label="Filtrer par difficulté">` + [0,1,2,3,4].map(d=>
+    `<button type="button" class="fchip d${d}" data-fdiff="${d}" aria-pressed="false">${d ? `<span class="stars" aria-hidden="true">${stars(d)}</span> ${DIFF[d][0]}` : 'Tous niveaux'}<span class="fc">${cnt[d]}</span></button>`
+  ).join('') + `</div>`;
+  h += `<div class="filters" role="group" aria-label="Filtrer par lecture">` + [['all','Toutes'],['unread','Non lues'],['read','Lues ✓']].map(([k,l])=>
+    `<button type="button" class="fchip" data-fread="${k}" aria-pressed="false">${l}</button>`
+  ).join('') + `</div>`;
+  h += `<p class="fcount" aria-live="polite"></p>`;
   h += `<div class="azgrid">`;
   list.forEach(f=>{
-    h += `<div class="azcard">${rs.has(f.id)?'<span class="tick" title="Lue">✓</span>':''}<a href="#${f.id}">${esc(f.nameFr)}</a><div class="m"><span class="stars" title="Difficulté ${f.diff}/4">${stars(f.diff)}</span> · Ch. ${f.chnum}${f.attack?' · '+esc(f.attack):''}</div></div>`;
+    const r = rs.has(f.id);
+    h += `<div class="azcard" data-diff="${f.diff}" data-lu="${r?1:0}">${r?'<span class="tick" title="Lue">✓</span>':''}<a href="#${f.id}">${esc(f.nameFr)}</a><div class="m"><span class="stars" title="Difficulté ${f.diff}/4">${stars(f.diff)}</span> · Ch. ${f.chnum}${f.attack?' · '+esc(f.attack):''}</div></div>`;
   });
   h += `</div>`;
   return h;
+}
+function applyIndexFilter(animate){
+  let n = 0;
+  view.querySelectorAll('.azcard').forEach(c=>{
+    const okD = !idxDiff || +c.dataset.diff === idxDiff;
+    const lu = c.dataset.lu === '1';
+    const okR = idxRead==='all' || (idxRead==='read' ? lu : !lu);
+    const show = okD && okR;
+    c.hidden = !show;
+    if(show && animate){
+      c.classList.remove('rise'); void c.offsetWidth;
+      if(n < 12){ c.style.animationDelay = (n*28)+'ms'; c.classList.add('rise'); }
+    }
+    if(show) n++;
+  });
+  view.querySelectorAll('[data-fdiff]').forEach(b=>{ const on = +b.dataset.fdiff===idxDiff; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  view.querySelectorAll('[data-fread]').forEach(b=>{ const on = b.dataset.fread===idxRead; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  // garde la puce active visible dans sa rangée défilante (sans faire bouger la page)
+  view.querySelectorAll('.filters .fchip.on').forEach(b=>{
+    const p = b.parentElement;
+    if(p.scrollWidth > p.clientWidth) p.scrollTo({left: Math.max(0, b.offsetLeft - p.offsetLeft - (p.clientWidth - b.offsetWidth)/2), behavior: animate ? 'smooth' : 'auto'});
+  });
+  const el = view.querySelector('.fcount');
+  if(el) el.textContent = n ? `${n} fiche${n>1?'s':''} affichée${n>1?'s':''}` : 'Aucune fiche pour ce filtre — essaie un autre niveau.';
 }
 
 /* ---------- search ---------- */
@@ -5480,7 +5646,7 @@ function route(){
   closeNav();
   if(hash==='' || hash==='accueil'){ paint(renderHome()); window.scrollTo(0,0); markActive('accueil'); return; }
   if(hash==='chapitres'){ paint(renderChapters()); window.scrollTo(0,0); markActive('chapitres'); return; }
-  if(hash==='index'){ paint(renderIndex()); window.scrollTo(0,0); markActive('index'); return; }
+  if(hash==='index'){ paint(renderIndex()); applyIndexFilter(false); window.scrollTo(0,0); markActive('index'); return; }
   const fiche = ficheById(hash);
   if(fiche){
     try{ localStorage.setItem(LS_LAST, hash); }catch(e){}
