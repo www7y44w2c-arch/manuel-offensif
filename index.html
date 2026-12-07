@@ -388,12 +388,89 @@ html,body{overflow-x:clip}
   .search{min-width:0; flex:1 1 auto; padding:7px 9px}
   .search input{font-size:16px}   /* 16px : évite le zoom auto d'iOS au focus */
 }
+
+/* ===== v2.1 : accueil type app, tuiles, progression ===== */
+a.brand{color:inherit}
+a.brand:hover{text-decoration:none}
+.cover .ckick{text-transform:none; letter-spacing:.02em; font-size:.82rem}
+.cover.home{margin-top:16px}
+.cover.home .hero3d{height:clamp(170px,30vw,230px)}
+.cover.home .cstats{flex-wrap:nowrap; gap:8px; margin:4px 0 0}
+.cover.home .cstat{flex:1 1 0; min-width:0; text-align:center; padding:9px 6px}
+.cover.home .cstat b{font-size:1.35rem}
+.cover.home .cstat span{font-size:.62rem; letter-spacing:.06em}
+
+.homecard{background:var(--paper); border:1px solid var(--line); border-radius:16px; padding:16px 18px; margin:14px 0; box-shadow:var(--shadow)}
+.prog .ph{display:flex; justify-content:space-between; align-items:baseline; gap:10px; color:var(--ink-soft); font-size:.95rem; margin-bottom:10px}
+.prog .ph b{color:var(--ink); font-family:var(--mono); font-size:1.3rem}
+.prog .pc{font-family:var(--mono); color:var(--ember); font-weight:600}
+.prog .clink{display:flex; justify-content:center; margin-top:14px; text-align:center}
+
+.bar{display:block; height:5px; border-radius:99px; background:var(--line); overflow:hidden}
+.bar.big{height:9px}
+.bar i{display:block; height:100%; width:var(--p); border-radius:inherit;
+  background:linear-gradient(90deg,#c9772f,var(--ember)); box-shadow:0 0 10px var(--glow);
+  animation:fill 1.1s cubic-bezier(.2,.7,.2,1) .25s backwards; transition:width .5s ease}
+@keyframes fill{from{width:0}}
+
+.hsec{display:flex; justify-content:space-between; align-items:baseline; margin:24px 0 10px}
+.hsec h2{font-size:1.15rem; margin:0; letter-spacing:-.01em}
+.hsec a{font-size:.86rem; font-weight:600; color:var(--ember)}
+
+.strip{display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; padding:2px 2px 14px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+.strip::-webkit-scrollbar{display:none}
+.strip > *{scroll-snap-align:start; flex:0 0 auto}
+
+.tile{position:relative; overflow:hidden; width:164px; min-height:140px; display:flex; flex-direction:column; gap:6px;
+  background:linear-gradient(160deg,var(--paper),var(--rail)); border:1px solid var(--line); border-radius:16px;
+  padding:12px 14px; color:var(--ink); box-shadow:var(--shadow);
+  transition:transform .15s ease, border-color .2s ease, box-shadow .2s ease}
+.tile:hover{text-decoration:none; border-color:var(--ember); box-shadow:0 12px 28px -14px var(--glow)}
+.tile:active{transform:scale(.97)}
+.tile::after{content:attr(data-wm); position:absolute; right:-2px; bottom:-20px; font-family:var(--mono); font-weight:600;
+  font-size:5rem; line-height:1; color:var(--ember); opacity:.08; pointer-events:none}
+.tile .tn{font-family:var(--mono); font-size:.72rem; font-weight:600; color:var(--ember)}
+.tile .tt{position:relative; font-weight:600; font-size:.93rem; line-height:1.3;
+  display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+.tile .tm{position:relative; margin-top:auto; font-family:var(--mono); font-size:.7rem; color:var(--faint)}
+.tile .bar{position:relative}
+.tile.done{border-color:var(--green)}
+.tile.done .tm::before{content:"✓ "; color:var(--green)}
+.tilegrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin:18px 0}
+.tilegrid .tile{width:auto}
+
+.pcard{width:232px; min-height:98px; display:flex; flex-direction:column; gap:6px; position:relative; overflow:hidden;
+  background:var(--topbar); color:#f3ead9; border:1px solid rgba(240,163,94,.2); border-radius:16px; padding:12px 14px;
+  box-shadow:var(--shadow); transition:transform .15s ease, box-shadow .2s ease}
+.pcard:hover{text-decoration:none; box-shadow:0 12px 28px -14px rgba(240,163,94,.55)}
+.pcard:active{transform:scale(.97)}
+.pcard .pn{font-family:var(--mono); font-size:.74rem; font-weight:600; color:#f0a35e}
+.pcard .pt{font-weight:600; font-size:.92rem; line-height:1.32}
+.homelegal{font-size:.8rem; color:var(--faint); margin:20px 2px 6px}
+
+.readbtn{appearance:none; -webkit-appearance:none; font:inherit; font-size:.78rem; font-weight:600; margin-top:12px;
+  padding:6px 13px; border-radius:999px; border:1px dashed var(--line); background:transparent; color:var(--ink-soft); cursor:pointer;
+  transition:background .2s ease, color .2s ease, border-color .2s ease, transform .12s ease}
+.readbtn:hover{border-color:var(--green); color:var(--green)}
+.readbtn.on{border-style:solid; border-color:var(--green); background:var(--green-soft); color:var(--green)}
+.readbtn:active{transform:scale(.95)}
+.readbtn.pop{animation:pop .38s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.9)} 60%{transform:scale(1.08)} 100%{transform:scale(1)}}
+
+.chprog{display:flex; align-items:center; gap:12px; margin:14px 0 0; font-family:var(--mono); font-size:.78rem; color:var(--faint)}
+.chprog .bar{flex:1; max-width:220px}
+.azcard .tick{float:right; margin-left:8px; color:var(--green); font-weight:700}
+
+@media (max-width:900px){
+  .strip{margin:0 -14px; padding-left:14px; padding-right:14px; scroll-padding-left:14px}
+  .cover.home h1{font-size:1.6rem}
+}
 </style>
 </head>
 <body>
 <header class="topbar">
   <button class="iconbtn menuToggle" id="menuToggle" aria-label="Menu">☰</button>
-  <div class="brand"><span class="mark">//</span>Manuel offensif <span class="sub">labo white&nbsp;hat</span></div>
+  <a class="brand" href="#accueil"><span class="mark">//</span>Manuel offensif <span class="sub">labo white&nbsp;hat</span></a>
   <div class="spacer"></div>
   <div class="search">
     <span class="ico">⌕</span>
@@ -416,8 +493,8 @@ html,body{overflow-x:clip}
 </div>
 
 <nav class="tabbar" aria-label="Navigation principale">
-  <button class="tab" data-key="accueil" data-go="ch0"><span class="ti" aria-hidden="true">⌂</span>Accueil</button>
-  <button class="tab" data-key="chapitres" data-drawer="1"><span class="ti" aria-hidden="true">☰</span>Chapitres</button>
+  <button class="tab" data-key="accueil" data-go="accueil"><span class="ti" aria-hidden="true">⌂</span>Accueil</button>
+  <button class="tab" data-key="chapitres" data-go="chapitres"><span class="ti" aria-hidden="true">▦</span>Chapitres</button>
   <button class="tab" data-key="parcours" data-go="annexeD"><span class="ti" aria-hidden="true">➜</span>Parcours</button>
   <button class="tab" data-key="index" data-go="index"><span class="ti" aria-hidden="true">⌗</span>Index</button>
 </nav>
@@ -427,7 +504,7 @@ html,body{overflow-x:clip}
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v2.0 — Codex : Terminal nocturne chaleureux (palette braise, grain, cascade, compteurs, hero ambre)";
+const VERSION = "v2.1 — Codex : accueil tableau de bord, sommaire en tuiles, progression de lecture";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -4959,7 +5036,7 @@ function paint(html){
 
 /* ---------- entrée en cascade : les ~14 premiers blocs montent l'un après l'autre ---------- */
 function stagger(){
-  const els = view.querySelectorAll('.cstat, .clink, .azcard, .sr, #view > .fiche, #view > .section, #view > .objbox');
+  const els = view.querySelectorAll('.cstat, .homecard, .tile, .pcard, .clinks .clink, .azcard, .sr, #view > .fiche, #view > .section, #view > .objbox');
   els.forEach((el,i)=>{
     if(i < 14){ el.classList.add('rise'); el.style.animationDelay = (i*45)+'ms'; }
   });
@@ -5079,7 +5156,16 @@ function activateSeg(seg){
 }
 view.addEventListener('click', e=>{
   const seg = e.target.closest('.seg');
-  if(seg) activateSeg(seg);
+  if(seg){ activateSeg(seg); return; }
+  const rb = e.target.closest('.readbtn');
+  if(rb){
+    const rs = readSet(), id = rb.dataset.read, on = !rs.has(id);
+    on ? rs.add(id) : rs.delete(id); saveRead(rs);
+    rb.classList.toggle('on', on); rb.setAttribute('aria-pressed', on);
+    rb.textContent = on ? '✓ Lue' : 'Marquer comme lue';
+    rb.classList.remove('pop'); void rb.offsetWidth; rb.classList.add('pop');
+    updateChapProgress();
+  }
 });
 view.addEventListener('keydown', e=>{
   const seg = e.target.closest('.seg'); if(!seg) return;
@@ -5094,7 +5180,7 @@ view.addEventListener('keydown', e=>{
 function updateTabbar(){
   const h = decodeURIComponent(location.hash.slice(1));
   let key = 'chapitres';
-  if(h==='' || h==='ch0') key='accueil';
+  if(h==='' || h==='accueil') key='accueil';
   else if(h==='index') key='index';
   else if(h==='annexeD') key='parcours';
   document.querySelectorAll('.tabbar .tab').forEach(t=>{
@@ -5132,7 +5218,8 @@ function ficheById(id){ return allFiches().find(f=>f.id===id); }
 
 /* ---------- navigation rail ---------- */
 function buildRail(){
-  let h = `<div class="railhead">Chapitres</div>`;
+  let h = `<a class="navchap special" href="#accueil">⌂ Accueil</a><a class="navchap special" href="#chapitres">▦ Tous les chapitres</a>`;
+  h += `<div class="railhead">Chapitres</div>`;
   BOOK.chapters.forEach(ch=>{
     h += `<a class="navchap" href="#${ch.id}"><span class="n">${ch.num}</span>${esc(ch.title)}</a>`;
     if(ch.fiches && ch.fiches.length){
@@ -5147,30 +5234,92 @@ function buildRail(){
 }
 
 /* ---------- render a methodology chapter ---------- */
-function renderCover(){
+/* ---------- progression (stockée sur l'appareil, rien n'est envoyé) ---------- */
+const LS_READ = 'codex-lus', LS_LAST = 'codex-last';
+function readSet(){ try{ return new Set(JSON.parse(localStorage.getItem(LS_READ)||'[]')); }catch(e){ return new Set(); } }
+function saveRead(s){ try{ localStorage.setItem(LS_READ, JSON.stringify([...s])); }catch(e){} }
+function chProgress(ch, rs){
+  const f = ch.fiches||[]; if(!f.length) return null;
+  return { n: f.filter(x=>rs.has(x.id)).length, t: f.length };
+}
+function pctOf(p){ return p && p.t ? Math.round(p.n*100/p.t) : 0; }
+
+/* ---------- tuile de chapitre ---------- */
+function tile(c, rs){
+  const p = chProgress(c, rs);
+  const num = c.annex ? String(c.num) : String(c.num).padStart(2,'0');
+  const lab = c.annex ? 'Annexe '+c.num : 'Ch. '+num;
+  const meta = p ? `${p.n}/${p.t} fiches` : (c.annex ? 'annexe' : 'méthode');
+  return `<a class="tile${p && p.n===p.t ? ' done' : ''}" href="#${c.id}" data-wm="${esc(num)}">
+    <span class="tn">${esc(lab)}</span>
+    <span class="tt">${esc(c.title)}</span>
+    <span class="tm">${meta}</span>
+    ${p ? `<span class="bar"><i style="--p:${pctOf(p)}%"></i></span>` : ''}
+  </a>`;
+}
+
+/* ---------- accueil : tableau de bord ---------- */
+function renderHome(){
+  const rs = readSet();
+  const fiches = allFiches(), nbFi = fiches.length;
+  const nbRead = fiches.filter(f=>rs.has(f.id)).length;
+  const pct = nbFi ? Math.round(nbRead*100/nbFi) : 0;
   const nbCh = BOOK.chapters.filter(c=>!c.annex).length;
-  const nbFi = allFiches().length;
   const annD = BOOK.chapters.find(c=>c.id==='annexeD');
-  const nbPc = annD ? annD.sections.filter(s=>/^Parcours/.test(s.title)).length : 0;
-  return `<div class="cover">
-    <div class="hero3d"><canvas id="hero3d"></canvas><span class="hint">glisse pour faire tourner</span></div>
-    <div class="ckick">// Manuel offensif · labo white hat</div>
+  const parcours = annD ? annD.sections.filter(s=>/^Parcours\s*\d/.test(s.title)) : [];
+  let last = null; try{ last = localStorage.getItem(LS_LAST); }catch(e){}
+  const lastF = last ? ficheById(last) : null;
+  const hr = new Date().getHours();
+  const greet = (hr>=5 && hr<12) ? 'bonjour' : (hr>=12 && hr<18) ? 'bon après-midi' : 'bonsoir';
+
+  let h = `<div class="cover home">
+    <div class="hero3d"><canvas id="hero3d" aria-hidden="true"></canvas><span class="hint">glisse pour faire tourner</span></div>
+    <div class="ckick">// ${greet}, labo white hat</div>
     <h1>Encyclopédie des attaques</h1>
-    <p class="clede">Comprendre les techniques offensives pour mieux les détecter et les défendre. Chaque attaque va du mécanisme réel jusqu'à la protection — en labo, et dans un cadre légal.</p>
+    <p class="clede">Comprendre l'offensif pour mieux détecter et défendre — en labo, dans un cadre légal.</p>
     <div class="cstats">
       <div class="cstat"><b>${nbCh}</b><span>chapitres</span></div>
-      <div class="cstat"><b>${nbFi}</b><span>fiches d'attaque</span></div>
-      <div class="cstat"><b>${nbPc}</b><span>parcours types</span></div>
-    </div>
-    <div class="clinks">
-      <a class="clink" href="#index">⌗ Index des attaques (A→Z)</a>
-      <a class="clink ghost" href="#annexeD">Parcours d'attaque types</a>
-      <a class="clink ghost" href="#ch22">Détection &amp; réponse</a>
+      <div class="cstat"><b>${nbFi}</b><span>fiches</span></div>
+      <div class="cstat"><b>${parcours.length}</b><span>parcours</span></div>
     </div>
   </div>`;
+
+  h += `<div class="homecard prog">
+    <div class="ph"><span><b>${nbRead}</b> / ${nbFi} fiches lues</span><span class="pc">${pct}%</span></div>
+    <span class="bar big"><i style="--p:${pct}%"></i></span>
+    ${lastF ? `<a class="clink" href="#${lastF.id}">Reprendre : ${esc(lastF.nameFr)}</a>`
+            : `<a class="clink" href="#ch0">Commencer par le cadre et l'éthique</a>`}
+  </div>`;
+
+  h += `<div class="hsec"><h2>Chapitres</h2><a href="#chapitres">Tout voir</a></div>`;
+  h += `<div class="strip">${BOOK.chapters.map(c=>tile(c, rs)).join('')}</div>`;
+
+  if(parcours.length){
+    h += `<div class="hsec"><h2>Parcours d'attaque</h2><a href="#annexeD">Ouvrir l'annexe</a></div>`;
+    h += `<div class="strip">${parcours.map((s,i)=>`<a class="pcard" href="#annexeD"><span class="pn">Parcours ${i+1}</span><span class="pt">${esc(s.title.replace(/^Parcours\s*\d+\s*[—–:-]\s*/,''))}</span></a>`).join('')}</div>`;
+  }
+  h += `<p class="homelegal">⚠️ Pratique uniquement sur tes propres systèmes ou avec une autorisation écrite (art. 323-1 et s. du code pénal). Ta progression reste sur cet appareil.</p>`;
+  return h;
 }
+
+/* ---------- sommaire en tuiles ---------- */
+function renderChapters(){
+  const rs = readSet();
+  let h = `<div class="chaptag">Sommaire</div><h1 class="chtitle">Tous les chapitres</h1>`;
+  h += `<p class="chlede">Touche un chapitre pour l'ouvrir. La barre montre les fiches que tu as marquées comme lues.</p>`;
+  h += `<div class="tilegrid">${BOOK.chapters.map(c=>tile(c, rs)).join('')}</div>`;
+  return h;
+}
+function updateChapProgress(){
+  const el = view.querySelector('.chprog'); if(!el) return;
+  const ch = BOOK.chapters.find(c=>c.id===el.dataset.ch);
+  const p = ch && chProgress(ch, readSet()); if(!p) return;
+  el.querySelector('.cpt').textContent = `${p.n}/${p.t} fiches lues`;
+  el.querySelector('.bar i').style.setProperty('--p', pctOf(p)+'%');
+}
+
 function renderMethod(ch){
-  let h = ch.num===0 ? renderCover() : '';
+  let h = '';
   h += `<div class="legal">⚠️ <b>Rappel.</b> Les techniques décrites ici ne se pratiquent que sur des systèmes qui t'appartiennent ou que tu es explicitement autorisé à tester. Sans autorisation : articles 323-1 et suivants du code pénal.</div>`;
   h += `<div class="chaptag">${ch.annex?'Annexe':'Chapitre'} ${ch.num}</div><h1 class="chtitle">${esc(ch.title)}</h1>`;
   h += `<p class="chlede">${esc(ch.lede)}</p>`;
@@ -5187,6 +5336,8 @@ function renderAttacks(ch){
   let h = `<div class="legal">⚠️ <b>Labo uniquement.</b> Chaque démonstration vise une cible volontairement vulnérable ou un hôte autorisé (ex. scanme.nmap.org). Reproduire ceci sur un tiers = délit (art. 323-1 et suivants).</div>`;
   h += `<div class="chaptag">Chapitre ${ch.num}</div><h1 class="chtitle">${esc(ch.title)}</h1>`;
   h += `<p class="chlede">${esc(ch.lede)}</p>`;
+  const cp = chProgress(ch, readSet());
+  if(cp) h += `<div class="chprog" data-ch="${ch.id}"><span class="cpt">${cp.n}/${cp.t} fiches lues</span><span class="bar"><i style="--p:${pctOf(cp)}%"></i></span></div>`;
   h += objBox(ch);
   if(ch.intro) h += `<div class="section">${ch.intro}</div>`;
   ch.fiches.forEach(f=> h += renderFiche(f));
@@ -5216,6 +5367,9 @@ function renderFiche(f){
   h += `<div class="badges"><span class="badge ${dcls}"><span class="stars" title="Difficulté ${f.diff}/4">${stars(f.diff)}</span> ${dlabel}</span>`;
   if(f.attack) h += `<span class="badge lab">${esc(f.attack)}</span>`;
   (f.labels||[]).forEach(l=> h += `<span class="badge lab">${esc(l)}</span>`);
+  h += `</div>`; // fin .badges
+  const isRead = readSet().has(f.id);
+  h += `<button type="button" class="readbtn${isRead?' on':''}" data-read="${f.id}" aria-pressed="${isRead}">${isRead?'✓ Lue':'Marquer comme lue'}</button>`;
   h += `</div>`; // fin .fhead
 
   // --- regroupe les champs en onglets (tone: atk / def / '') ---
@@ -5283,9 +5437,10 @@ function renderIndex(){
   const list = allFiches().sort((a,b)=>a.nameFr.localeCompare(b.nameFr,'fr'));
   let h = `<div class="chaptag">Annexe</div><h1 class="chtitle">Index des attaques</h1>`;
   h += `<p class="chlede">Toutes les fiches par ordre alphabétique. L'index grandira à chaque chapitre ajouté.</p>`;
+  const rs = readSet();
   h += `<div class="azgrid">`;
   list.forEach(f=>{
-    h += `<div class="azcard"><a href="#${f.id}">${esc(f.nameFr)}</a><div class="m"><span class="stars" title="Difficulté ${f.diff}/4">${stars(f.diff)}</span> · Ch. ${f.chnum}${f.attack?' · '+esc(f.attack):''}</div></div>`;
+    h += `<div class="azcard">${rs.has(f.id)?'<span class="tick" title="Lue">✓</span>':''}<a href="#${f.id}">${esc(f.nameFr)}</a><div class="m"><span class="stars" title="Difficulté ${f.diff}/4">${stars(f.diff)}</span> · Ch. ${f.chnum}${f.attack?' · '+esc(f.attack):''}</div></div>`;
   });
   h += `</div>`;
   return h;
@@ -5323,9 +5478,12 @@ function markActive(id){
 function route(){
   const hash = decodeURIComponent(location.hash.slice(1));
   closeNav();
+  if(hash==='' || hash==='accueil'){ paint(renderHome()); window.scrollTo(0,0); markActive('accueil'); return; }
+  if(hash==='chapitres'){ paint(renderChapters()); window.scrollTo(0,0); markActive('chapitres'); return; }
   if(hash==='index'){ paint(renderIndex()); window.scrollTo(0,0); markActive('index'); return; }
   const fiche = ficheById(hash);
   if(fiche){
+    try{ localStorage.setItem(LS_LAST, hash); }catch(e){}
     const ch = BOOK.chapters.find(c=>c.id===fiche.chid);
     paint(ch.kind==='attacks'?renderAttacks(ch):renderMethod(ch));
     markActive(ch.id);
