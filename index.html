@@ -279,7 +279,52 @@ html[data-theme="dark"] .cover{background:#0b0f18; border:1px solid var(--line)}
   .cstat{flex:1 1 auto; text-align:center}
   .clink,.clink.ghost{flex:1 1 auto; justify-content:center}
 }
-@media print{ nav.rail,header.topbar,.scrim{display:none} .shell{display:block} }
+@media print{ nav.rail,header.topbar,.scrim,.tabbar{display:none} .shell{display:block} }
+
+/* ---------- interface app : onglets de fiche ---------- */
+.ftabs{display:flex; flex-wrap:wrap; gap:6px; padding:12px 20px 0}
+.seg{appearance:none;-webkit-appearance:none; font:inherit; font-size:.8rem; font-weight:600;
+  border:1px solid var(--line); background:var(--surface); color:var(--ink-soft);
+  padding:6px 13px; border-radius:999px; cursor:pointer;
+  transition:background .18s ease,color .18s ease,border-color .18s ease,transform .12s ease}
+.seg:hover{border-color:var(--steel); color:var(--ink)}
+.seg:active{transform:scale(.96)}
+.seg.active{background:var(--steel-soft); color:var(--steel); border-color:var(--steel)}
+.seg.tone-atk.active{background:var(--danger-soft); color:var(--danger); border-color:var(--danger)}
+.seg.tone-def.active{background:var(--green-soft); color:var(--green); border-color:var(--green)}
+.fpanels{padding:10px 20px 18px}
+.fpanel[hidden]{display:none}
+.fpanel.active{animation:fadeUp .22s ease}
+.fiche .field:first-child{border-top:0}
+
+/* ---------- barre d'onglets du bas (mobile) ---------- */
+.tabbar{display:none}
+
+/* ---------- animations légères ---------- */
+@keyframes fadeUp{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+@keyframes viewIn{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+#view.vin{animation:viewIn .26s ease}
+.clink:active,.azcard:active,.navchap:active{transform:scale(.985)}
+.azcard{transition:transform .12s ease, box-shadow .18s ease}
+@media (hover:hover){ .azcard:hover{transform:translateY(-2px)} }
+
+@media (max-width:900px){
+  .tabbar{display:flex; position:fixed; left:0; right:0; bottom:0; z-index:45;
+    background:var(--paper); border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom);
+    box-shadow:0 -2px 16px rgba(17,23,38,.08)}
+  html[data-theme="dark"] .tabbar{background:#0b0f18}
+  .tab{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px;
+    background:none; border:0; color:var(--faint); font:inherit; font-size:.62rem; font-weight:600;
+    letter-spacing:.02em; padding:7px 4px 5px; cursor:pointer; min-height:50px;
+    transition:color .18s ease, transform .12s ease}
+  .tab .ti{font-size:1.2rem; line-height:1}
+  .tab[aria-current="page"]{color:var(--steel)}
+  .tab:active{transform:scale(.93)}
+  main{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  .ftabs{padding:10px 14px 0}
+  .fpanels{padding:8px 14px 14px}
+}
 </style>
 </head>
 <body>
@@ -307,12 +352,19 @@ html[data-theme="dark"] .cover{background:#0b0f18; border:1px solid var(--line)}
   </main>
 </div>
 
+<nav class="tabbar" aria-label="Navigation principale">
+  <button class="tab" data-key="accueil" data-go="ch0"><span class="ti" aria-hidden="true">⌂</span>Accueil</button>
+  <button class="tab" data-key="chapitres" data-drawer="1"><span class="ti" aria-hidden="true">☰</span>Chapitres</button>
+  <button class="tab" data-key="parcours" data-go="annexeD"><span class="ti" aria-hidden="true">➜</span>Parcours</button>
+  <button class="tab" data-key="index" data-go="index"><span class="ti" aria-hidden="true">⌗</span>Index</button>
+</nav>
+
 <script>
 /* =========================================================================
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v1.5 — présentation raffinée (couverture, finitions) · 6 parcours · étoiles";
+const VERSION = "v1.6 — Codex : interface app (onglets de fiche, barre du bas, animations)";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -4832,25 +4884,58 @@ const BOOK = {
    ========================================================================= */
 const view = document.getElementById('view');
 
-/* ---------- repli des champs sur mobile ---------- */
-const mqMobile = matchMedia('(max-width:900px)');
-function applyCollapse(){
-  const mob = mqMobile.matches;
-  view.querySelectorAll('.fiche').forEach(fiche=>{
-    fiche.querySelectorAll('.field').forEach((f,i)=>{
-      if(mob && i>0) f.classList.add('collapsed'); else f.classList.remove('collapsed');
-    });
+/* ---------- affichage d'une vue (+ animation d'entrée) ---------- */
+function paint(html){
+  view.innerHTML = html;
+  view.classList.remove('vin'); void view.offsetWidth; view.classList.add('vin');
+  updateTabbar();
+}
+
+/* ---------- onglets internes d'une fiche ---------- */
+function activateSeg(seg){
+  const fiche = seg.closest('.fiche'); if(!fiche) return;
+  const g = seg.dataset.g;
+  fiche.querySelectorAll('.seg').forEach(s=>{
+    const on = s===seg;
+    s.classList.toggle('active',on); s.setAttribute('aria-selected',on?'true':'false'); s.tabIndex = on?0:-1;
+  });
+  fiche.querySelectorAll('.fpanel').forEach(p=>{
+    const on = p.dataset.g===g;
+    p.classList.toggle('active',on); p.hidden = !on;
   });
 }
-new MutationObserver(applyCollapse).observe(view, {childList:true});
 view.addEventListener('click', e=>{
-  if(!mqMobile.matches) return;
-  const lab = e.target.closest('button.flabel');
-  if(!lab) return;
-  const f = lab.closest('.field');
-  if(f) f.classList.toggle('collapsed');
+  const seg = e.target.closest('.seg');
+  if(seg) activateSeg(seg);
 });
-mqMobile.addEventListener('change', applyCollapse);
+view.addEventListener('keydown', e=>{
+  const seg = e.target.closest('.seg'); if(!seg) return;
+  if(e.key!=='ArrowRight' && e.key!=='ArrowLeft') return;
+  const segs = [...seg.closest('.ftabs').querySelectorAll('.seg')];
+  let i = segs.indexOf(seg) + (e.key==='ArrowRight'?1:-1);
+  if(i<0) i=segs.length-1; if(i>=segs.length) i=0;
+  activateSeg(segs[i]); segs[i].focus(); e.preventDefault();
+});
+
+/* ---------- barre d'onglets du bas (mobile) ---------- */
+function updateTabbar(){
+  const h = decodeURIComponent(location.hash.slice(1));
+  let key = 'chapitres';
+  if(h==='' || h==='ch0') key='accueil';
+  else if(h==='index') key='index';
+  else if(h==='annexeD') key='parcours';
+  document.querySelectorAll('.tabbar .tab').forEach(t=>{
+    if(t.dataset.key===key) t.setAttribute('aria-current','page'); else t.removeAttribute('aria-current');
+  });
+}
+document.querySelectorAll('.tabbar .tab').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    if(t.dataset.drawer){ openNav(); return; }
+    const go = t.dataset.go;
+    if(('#'+go)===location.hash) route(); else location.hash = go;
+    window.scrollTo(0,0);
+  });
+});
 const rail = document.getElementById('rail');
 const esc = (s)=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 document.getElementById('ver').textContent = VERSION;
@@ -4957,27 +5042,51 @@ function renderFiche(f){
   h += `<div class="badges"><span class="badge ${dcls}"><span class="stars" title="Difficulté ${f.diff}/4">${stars(f.diff)}</span> ${dlabel}</span>`;
   if(f.attack) h += `<span class="badge lab">${esc(f.attack)}</span>`;
   (f.labels||[]).forEach(l=> h += `<span class="badge lab">${esc(l)}</span>`);
-  h += `</div></div><div class="fbody">`;
+  h += `</div>`; // fin .fhead
 
-  h += field(1, `<p>${esc(f.definition)}</p>`);
-  h += field(2, `<p>${esc(f.objective)}</p>`);
-  h += field(3, f.mechanism);
-  if(f.phases) h += field(4, `<ol class="phases">${f.phases.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>`);
-  if(f.prereq) h += field(5, `<ul>${f.prereq.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`);
-  if(f.demo) h += field(6, renderDemo(f.demo));
-  if(f.ioc) h += field(7, `<ul>${f.ioc.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
-  if(f.detection) h += field(8, `<ul>${f.detection.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
-  if(f.protection) h += field(9, `<ul>${f.protection.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
-  if(f.counter) h += field(10, `<ul>${f.counter.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
-  if(f.refs) h += field(11, `<div class="refs">${f.refs.map(r=>`<a href="${r.u}" target="_blank" rel="noopener">${esc(r.t)} ↗</a>`).join('')}</div>`);
-  if(f.see && f.see.length) h += `<div class="field"><button type="button" class="flabel"><span class="ftxt">Voir aussi</span><span class="fchev">▸</span></button><div class="fbodywrap"><div class="seealso">${f.see.map(id=>{const t=ficheById(id); return t?`<a href="#${id}">${esc(t.nameFr)}</a>`:'';}).join('')}</div></div></div>`;
-  h += `</div></div>`;
+  // --- regroupe les champs en onglets (tone: atk / def / '') ---
+  const groups = [];
+  let g;
+  // Comprendre
+  g = field(1, `<p>${esc(f.definition)}</p>`) + field(2, `<p>${esc(f.objective)}</p>`) + field(3, f.mechanism);
+  groups.push(['comprendre','Comprendre','',g]);
+  // Déroulé
+  g = '';
+  if(f.phases) g += field(4, `<ol class="phases">${f.phases.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>`);
+  if(f.prereq) g += field(5, `<ul>${f.prereq.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`);
+  if(f.demo) g += field(6, renderDemo(f.demo));
+  if(g) groups.push(['deroule','Déroulé','atk',g]);
+  // Détecter
+  g = '';
+  if(f.ioc) g += field(7, `<ul>${f.ioc.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
+  if(f.detection) g += field(8, `<ul>${f.detection.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
+  if(g) groups.push(['detecter','Détecter','def',g]);
+  // Défendre
+  g = '';
+  if(f.protection) g += field(9, `<ul>${f.protection.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
+  if(f.counter) g += field(10, `<ul>${f.counter.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
+  if(g) groups.push(['defendre','Défendre','def',g]);
+  // Réf. + voir aussi
+  g = '';
+  if(f.refs) g += field(11, `<div class="refs">${f.refs.map(r=>`<a href="${r.u}" target="_blank" rel="noopener">${esc(r.t)} ↗</a>`).join('')}</div>`);
+  if(f.see && f.see.length) g += `<div class="field"><div class="flabel"><span class="ftxt">Voir aussi</span></div><div class="fbodywrap"><div class="seealso">${f.see.map(id=>{const t=ficheById(id); return t?`<a href="#${id}">${esc(t.nameFr)}</a>`:'';}).join('')}</div></div></div>`;
+  if(g) groups.push(['ref','Réf.','',g]);
+
+  let tabs = `<div class="ftabs" role="tablist" aria-label="Sections de la fiche ${esc(f.nameFr)}">`;
+  let panels = `<div class="fpanels">`;
+  groups.forEach((gr,i)=>{
+    const act = i===0, tone = gr[2]?' tone-'+gr[2]:'';
+    tabs += `<button class="seg${tone}${act?' active':''}" role="tab" aria-selected="${act?'true':'false'}" tabindex="${act?0:-1}" data-g="${gr[0]}">${esc(gr[1])}</button>`;
+    panels += `<div class="fpanel${act?' active':''}" role="tabpanel" data-g="${gr[0]}"${act?'':' hidden'}>${gr[3]}</div>`;
+  });
+  tabs += `</div>`; panels += `</div>`;
+  h += tabs + panels + `</div>`;
   return h;
 }
 function field(n, body){
   const meta = FIELD_LABELS[n];
   const cls = meta[2] ? ' '+meta[2] : '';
-  return `<div class="field"><button type="button" class="flabel${cls}"><span class="num">${meta[0]}</span><span class="ftxt">${esc(meta[1])}</span><span class="fchev">▸</span></button><div class="fbodywrap">${body}</div></div>`;
+  return `<div class="field"><div class="flabel${cls}"><span class="num">${meta[0]}</span><span class="ftxt">${esc(meta[1])}</span></div><div class="fbodywrap">${body}</div></div>`;
 }
 function renderDemo(d){
   let h = '';
@@ -5040,19 +5149,18 @@ function markActive(id){
 function route(){
   const hash = decodeURIComponent(location.hash.slice(1));
   closeNav();
-  if(hash==='index'){ view.innerHTML = renderIndex(); window.scrollTo(0,0); markActive('index'); return; }
+  if(hash==='index'){ paint(renderIndex()); window.scrollTo(0,0); markActive('index'); return; }
   const fiche = ficheById(hash);
   if(fiche){
     const ch = BOOK.chapters.find(c=>c.id===fiche.chid);
-    view.innerHTML = ch.kind==='attacks'?renderAttacks(ch):renderMethod(ch);
+    paint(ch.kind==='attacks'?renderAttacks(ch):renderMethod(ch));
     markActive(ch.id);
-    applyCollapse();
     const el = document.getElementById(hash);
     if(el) el.scrollIntoView({behavior:'instant',block:'start'});
     return;
   }
   const ch = BOOK.chapters.find(c=>c.id===hash) || BOOK.chapters[0];
-  view.innerHTML = ch.kind==='attacks'?renderAttacks(ch):renderMethod(ch);
+  paint(ch.kind==='attacks'?renderAttacks(ch):renderMethod(ch));
   markActive(ch.id);
   window.scrollTo(0,0);
 }
@@ -5064,7 +5172,7 @@ searchInput.addEventListener('input', ()=>{
   clearTimeout(searchTimer);
   const q = searchInput.value.trim();
   searchTimer = setTimeout(()=>{
-    if(q.length>=2){ view.innerHTML = searchView(q); window.scrollTo(0,0); markActive(''); }
+    if(q.length>=2){ paint(searchView(q)); window.scrollTo(0,0); markActive(''); }
     else if(q.length===0){ route(); }
   },180);
 });
