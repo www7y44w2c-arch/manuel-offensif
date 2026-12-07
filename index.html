@@ -523,6 +523,19 @@ a.brand:hover{text-decoration:none}
   cursor:pointer; font-size:1.05rem; transition:color .15s ease, background .15s ease}
 .copy:hover{color:var(--ember); background:#1d1711}
 .copy.done{color:var(--green)}
+.train{flex:0 0 40px; border:0; border-left:1px solid rgba(255,255,255,.08); background:var(--topbar); color:#c7b9a3;
+  cursor:pointer; font-size:1rem; transition:color .15s ease, background .15s ease}
+.train:hover,.astep.training .train{color:var(--ember); background:#1d1711}
+.astep.training .cmd{filter:blur(5px); user-select:none; transition:filter .25s ease}
+.astep.training.solved .cmd{filter:none}
+.practice{display:flex; align-items:center; margin:8px 0 0; border:1px solid var(--line); border-radius:9px; overflow:hidden; background:#140f0a}
+.practice .pp{flex:0 0 auto; padding:0 2px 0 11px; font-family:var(--mono); color:var(--green); font-size:.9rem}
+.ptype{flex:1 1 auto; min-width:0; border:0; outline:0; background:transparent; color:var(--ink); font-family:var(--mono); font-size:.86rem; padding:10px 8px}
+.ptype::placeholder{color:var(--faint); opacity:.75}
+.pstatus{flex:0 0 auto; padding:0 11px; font-family:var(--mono); font-size:.68rem; letter-spacing:.04em; color:var(--faint); white-space:nowrap}
+.practice.ok{border-color:var(--green)} .practice.ok .pstatus{color:var(--green)}
+.practice.near .pstatus{color:var(--ember)}
+.practice.off .pstatus{color:#d98a6a}
 .astep .exp{margin:8px 0 0; font-size:.9rem}
 .astep .expect{margin:9px 0 0; font-size:.86rem; color:var(--ink-soft); background:var(--green-soft); border-left:3px solid var(--green); padding:9px 12px; border-radius:0 8px 8px 0}
 .expect .el{display:block; font-family:var(--mono); font-size:.64rem; letter-spacing:.1em; text-transform:uppercase; color:var(--green); margin-bottom:4px}
@@ -576,7 +589,7 @@ a.brand:hover{text-decoration:none}
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v2.5 — Codex : chaque atelier a 3 étapes guidées (les 92 fiches), labo only";
+const VERSION = "v2.6 — Codex : bouton « s'entraîner » par étape (retaper la commande de mémoire, rien ne s'exécute)";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -5331,6 +5344,16 @@ function activateSeg(seg){
 view.addEventListener('click', e=>{
   const cp = e.target.closest('.copy');
   if(cp){ copyCmd(cp); return; }
+  const tr = e.target.closest('.train');
+  if(tr){
+    const step = tr.closest('.astep'); if(!step) return;
+    const box = step.querySelector('.practice'); if(!box) return;
+    const open = box.hidden; box.hidden = !open;
+    step.classList.toggle('training', open);
+    if(open){ const inp = box.querySelector('.ptype'); if(inp) inp.focus(); }
+    else { step.classList.remove('solved'); box.classList.remove('ok','near','off'); }
+    return;
+  }
   const seg = e.target.closest('.seg');
   if(seg){ activateSeg(seg); return; }
   const fd = e.target.closest('[data-fdiff]');
@@ -5359,6 +5382,19 @@ view.addEventListener('change', e=>{
   const at = cb.closest('.atelier');
   if(at){ const tot = at.querySelectorAll('input[data-lab]').length, dn = at.querySelectorAll('input[data-lab]:checked').length;
     const c = at.querySelector('.atcount'); if(c) c.textContent = dn+'/'+tot+' étapes'; }
+});
+
+/* entraînement : retaper la commande de mémoire (rien ne s'exécute) */
+view.addEventListener('input', e=>{
+  const inp = e.target.closest('.ptype'); if(!inp) return;
+  const want = decodeURIComponent(inp.dataset.cmd).trim();
+  const got = inp.value.trim();
+  const box = inp.closest('.practice'), step = inp.closest('.astep'), st = box.querySelector('.pstatus');
+  box.classList.remove('ok','near','off'); if(step) step.classList.remove('solved');
+  if(!got){ st.textContent='à toi'; return; }
+  if(got===want){ box.classList.add('ok'); st.textContent='✓ exact'; if(step) step.classList.add('solved'); }
+  else if(want.startsWith(got)){ box.classList.add('near'); st.textContent=got.length+'/'+want.length; }
+  else { box.classList.add('off'); st.textContent='✗ diffère'; }
 });
 
 /* copie d'une commande (avec repli si l'API presse-papier est absente) */
@@ -5651,8 +5687,10 @@ function renderDemo(d, fid){
     h += `<li class="astep${dn?' done':''}">
       <div class="term">
         <code class="cmd"><span class="prompt">$ </span>${esc(s.cmd)}</code>
+        <button type="button" class="train" aria-label="S'entraîner à retaper la commande" title="S'entraîner">⌨</button>
         <button type="button" class="copy" data-copy="${encodeURIComponent(s.cmd)}" aria-label="Copier la commande" title="Copier">⧉</button>
-      </div>`;
+      </div>
+      <div class="practice" hidden><span class="pp">$</span><input type="text" class="ptype" data-cmd="${encodeURIComponent(s.cmd)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="retape la commande de mémoire…" aria-label="Zone d'entraînement"><span class="pstatus">à toi</span></div>`;
     if(s.exp) h += `<p class="exp">${esc(s.exp)}</p>`;
     if(s.expect) h += `<div class="expect"><span class="el">Résultat attendu</span>${esc(s.expect)}</div>`;
     h += `<label class="labdone${dn?' on':''}"><input type="checkbox" data-lab="${fid}#${i}"${dn?' checked':''}> fait dans mon labo</label>`;
