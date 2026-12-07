@@ -591,6 +591,22 @@ details.case .cbody{padding:0 15px 15px; border-top:1px solid var(--line)}
 .ctech{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:5px}
 .ctech li{font-size:.86rem; line-height:1.45; color:var(--ink-soft)}
 .ctech a{color:var(--ember); font-weight:600}
+/* taille de texte réglable (confort de lecture) */
+html.fs-l{font-size:112.5%}
+html.fs-xl{font-size:125%}
+#fsToggle .aa{font-size:.72em}
+/* badge de type dans les résultats de recherche */
+.srk{display:inline-block; font-family:var(--mono); font-size:.6rem; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--ember); background:var(--ember-soft); border:1px solid var(--ember); border-radius:999px;
+  padding:1px 7px; margin-right:7px; vertical-align:middle}
+/* bouton « haut de page » */
+.totop{position:fixed; right:16px; bottom:16px; z-index:46; width:44px; height:44px; border-radius:50%;
+  border:1px solid var(--ember); background:var(--topbar); color:var(--ember); font-size:1.2rem; cursor:pointer;
+  box-shadow:0 6px 18px rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center;
+  transition:transform .15s ease, opacity .2s ease}
+.totop:hover{transform:translateY(-2px)}
+.totop[hidden]{display:none}
+@media (max-width:900px){ .totop{bottom:calc(72px + env(safe-area-inset-bottom))} }
 
 .steps{list-style:none; counter-reset:st; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:16px}
 .astep{counter-increment:st; position:relative; padding-left:40px}
@@ -630,6 +646,7 @@ details.case .cbody{padding:0 15px 15px; border-top:1px solid var(--line)}
     <span class="ico">⌕</span>
     <input id="search" type="search" placeholder="Chercher une attaque, un outil, une notion…" autocomplete="off">
   </div>
+  <button class="iconbtn" id="fsToggle" aria-label="Taille du texte" title="Taille du texte">A<span class="aa">a</span></button>
   <button class="iconbtn" id="themeToggle" aria-label="Thème clair/sombre">◐</button>
 </header>
 
@@ -652,13 +669,14 @@ details.case .cbody{padding:0 15px 15px; border-top:1px solid var(--line)}
   <button class="tab" data-key="parcours" data-go="demarrer"><span class="ti" aria-hidden="true">➜</span>Parcours</button>
   <button class="tab" data-key="index" data-go="index"><span class="ti" aria-hidden="true">⌗</span>Index</button>
 </nav>
+<button id="toTop" class="totop" aria-label="Revenir en haut de la page" title="Haut de page" hidden>↑</button>
 
 <script>
 /* =========================================================================
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v3.0 — Codex : études de cas réelles (10) + glossaire interactif (49 termes, bulle au toucher dans les fiches)";
+const VERSION = "v3.1 — Codex : confort de lecture (taille de texte réglable, recherche enrichie glossaire+cas, bouton haut de page)";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -6268,19 +6286,25 @@ function searchView(q){
   const results = [];
   BOOK.chapters.forEach(ch=>{
     const hay = (ch.title+' '+ch.lede+' '+(ch.objectives||[]).join(' ')+' '+(ch.sections||[]).map(s=>s.title+' '+s.html).join(' ')).toLowerCase();
-    if(hay.includes(needle)) results.push({id:ch.id, title:`${ch.annex?'Annexe':'Chapitre'} ${ch.num} · ${ch.title}`, ctx:ch.lede});
+    if(hay.includes(needle)) results.push({id:ch.id, kind:ch.annex?'Annexe':'Chapitre', title:ch.title, ctx:ch.lede});
     (ch.fiches||[]).forEach(f=>{
       const fhay = (f.nameFr+' '+f.nameEn+' '+f.acr+' '+f.definition+' '+f.objective+' '+f.mechanism+' '+(f.labels||[]).join(' ')+' '+(f.attack||'')).toLowerCase();
-      if(fhay.includes(needle)) results.push({id:f.id, title:f.nameFr, ctx:f.definition});
+      if(fhay.includes(needle)) results.push({id:f.id, kind:'Fiche', title:f.nameFr, ctx:f.definition});
     });
+  });
+  if(typeof TERMS!=='undefined') Object.keys(TERMS).forEach(k=>{
+    if((k+' '+TERMS[k]).toLowerCase().includes(needle)) results.push({id:'glossaire', kind:'Glossaire', title:k, ctx:TERMS[k]});
+  });
+  if(typeof CASES!=='undefined') CASES.forEach(c=>{
+    if((c.t+' '+c.tag+' '+c.resume+' '+c.lecon).toLowerCase().includes(needle)) results.push({id:'cas', kind:'Étude de cas', title:c.t, ctx:c.resume});
   });
   let h = `<div class="chaptag">Recherche</div><h1 class="chtitle">« ${esc(q)} »</h1>`;
   if(!results.length){ h += `<p class="chlede">Aucun résultat. Essaie un autre terme (ex. « nmap », « DNS », « légal »).</p>`; return h; }
-  h += `<p class="chlede">${results.length} résultat${results.length>1?'s':''}.</p>`;
+  h += `<p class="chlede">${results.length} résultat${results.length>1?'s':''} (fiches, chapitres, glossaire, études de cas).</p>`;
   const re = new RegExp('('+needle.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig');
+  const mk = s => esc(s||'').replace(re,'<mark>$1</mark>');
   results.forEach(r=>{
-    const ctx = esc(r.ctx||'').replace(re,'<mark>$1</mark>');
-    h += `<div class="sr"><a href="#${r.id}">${esc(r.title)}</a><div class="ctx">${ctx}</div></div>`;
+    h += `<div class="sr"><a href="#${r.id}"><span class="srk">${esc(r.kind)}</span>${mk(r.title)}</a><div class="ctx">${mk(r.ctx)}</div></div>`;
   });
   return h;
 }
@@ -6363,6 +6387,24 @@ themeBtn.addEventListener('click', ()=>{
   try{ t = localStorage.getItem('manuel-theme') || 'dark'; }catch(e){}
   applyTheme(t);
 })();
+
+/* ---------- taille du texte (3 niveaux, mémorisée) ---------- */
+const FS_CLASSES = ['', 'fs-l', 'fs-xl'];
+const FS_LABELS = ['Taille du texte : normale', 'Taille du texte : grande', 'Taille du texte : très grande'];
+let fsIdx = 0; try{ fsIdx = Math.min(2, Math.max(0, +(localStorage.getItem('codex-fs')||0)||0)); }catch(e){}
+function applyFs(i){
+  document.documentElement.classList.remove('fs-l','fs-xl');
+  if(FS_CLASSES[i]) document.documentElement.classList.add(FS_CLASSES[i]);
+  const b = document.getElementById('fsToggle'); if(b) b.setAttribute('title', FS_LABELS[i]);
+  try{ localStorage.setItem('codex-fs', i); }catch(e){}
+}
+applyFs(fsIdx);
+document.getElementById('fsToggle').addEventListener('click', ()=>{ fsIdx=(fsIdx+1)%3; applyFs(fsIdx); });
+
+/* ---------- bouton « haut de page » ---------- */
+const toTop = document.getElementById('toTop');
+window.addEventListener('scroll', ()=>{ toTop.hidden = window.scrollY < 600; }, {passive:true});
+toTop.addEventListener('click', ()=> window.scrollTo({top:0, behavior:'smooth'}));
 
 /* ---------- go ---------- */
 buildRail();
