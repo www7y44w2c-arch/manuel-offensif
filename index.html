@@ -653,6 +653,37 @@ html.fs-xl{font-size:125%}
 .ckitem:hover{background:var(--paper)}
 .ckitem input{margin:3px 0 0; flex:0 0 auto; accent-color:var(--green); width:16px; height:16px; cursor:pointer}
 .ckitem.on span{color:var(--faint); text-decoration:line-through}
+/* terminal de labo (fenêtre sombre, quel que soit le thème) */
+.labterm{margin:8px 0 2px; border-radius:12px; overflow:hidden; background:#0b0e12; border:1px solid #1e2631; box-shadow:0 14px 34px -18px rgba(0,0,0,.7)}
+.ttop{display:flex; align-items:center; gap:9px; padding:9px 13px; background:#151b22; border-bottom:1px solid #222c37}
+.tdots{display:inline-flex; gap:6px; flex:0 0 auto}
+.tdots i{width:11px; height:11px; border-radius:50%; display:block; background:#3a4250}
+.tdots i:nth-child(1){background:#ff5f56}
+.tdots i:nth-child(2){background:#ffbd2e}
+.tdots i:nth-child(3){background:#27c93f}
+.ttitle{font-family:var(--mono); font-size:.74rem; color:#8b97a6; flex:1 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.thint{font-family:var(--mono); font-size:.62rem; color:#5a6775; letter-spacing:.02em; border:1px solid #28323d; border-radius:999px; padding:2px 8px; flex:0 0 auto}
+.tbody{padding:13px 14px; font-family:var(--mono); font-size:.82rem; line-height:1.5}
+.tstep{padding:0 0 14px; margin:0 0 14px; border-bottom:1px dashed #1b222b}
+.tstep:last-child{border-bottom:0; margin:0; padding:0}
+.tstep.done{opacity:.6}
+.tline{display:flex; align-items:flex-start; gap:8px}
+.tpr{flex:1 1 auto; min-width:0; margin:0; white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; font-family:var(--mono); font-size:.82rem; line-height:1.5; color:#e8edf2}
+.tp1,.tp2{color:#6ea8fe}
+.tk{color:#ff6b6b; font-weight:600}
+.tc{color:#eef3f8}
+.tacts{flex:0 0 auto; display:flex; gap:5px}
+.tacts button{width:30px; height:30px; border-radius:7px; border:1px solid #2a333f; background:#121820; color:#8b97a6; cursor:pointer; font-size:.9rem; line-height:1; display:grid; place-items:center; padding:0}
+.tacts button:hover{color:#eef3f8; border-color:#3a4654}
+.tacts .replay:hover,.tacts .replay.playing{color:#27c93f; border-color:#27c93f}
+.tacts .copy.done{color:#27c93f; border-color:#27c93f}
+.tnote{color:#6b7682; margin:7px 0 0; white-space:pre-wrap; overflow-wrap:anywhere}
+.tout{margin:8px 0 0; background:#05080b; border:1px solid #182029; border-radius:8px; padding:9px 11px; max-height:280px; overflow:auto}
+.toutlab{display:block; font-size:.58rem; letter-spacing:.14em; text-transform:uppercase; color:#54606e; margin-bottom:5px}
+.toutbody{display:block; white-space:pre-wrap; overflow-wrap:anywhere; color:#9fe8b8; font-size:.8rem; line-height:1.5; min-height:1em}
+.labdone.tdone{margin:10px 0 0; color:#6b7682}
+.labdone.tdone.on{color:#27c93f; font-weight:600}
+.labdone.tdone input{accent-color:#27c93f}
 </style>
 </head>
 <body>
@@ -694,7 +725,7 @@ html.fs-xl{font-size:125%}
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v3.2 — Codex : checklist de labo par fiche (préparer / faire / vérifier / ranger, cases persistantes)";
+const VERSION = "v3.3 — Codex : terminal de labo (atelier façon Kali, sortie simulée rejouable, rien ne s'exécute)";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -5451,6 +5482,8 @@ view.addEventListener('click', e=>{
   if(gl){ if(typeof openGloss==='function') openGloss(gl); e.stopPropagation(); return; }
   const cp = e.target.closest('.copy');
   if(cp){ copyCmd(cp); return; }
+  const rp = e.target.closest('.replay');
+  if(rp){ playOutput(rp); return; }
   const seg = e.target.closest('.seg');
   if(seg){ activateSeg(seg); return; }
   const fd = e.target.closest('[data-fdiff]');
@@ -5474,7 +5507,7 @@ view.addEventListener('change', e=>{
   const cb = e.target.closest('input[data-lab]'); if(!cb) return;
   const ls = labSet(), id = cb.dataset.lab;
   cb.checked ? ls.add(id) : ls.delete(id); saveLab(ls);
-  const li = cb.closest('.astep'); if(li) li.classList.toggle('done', cb.checked);
+  const li = cb.closest('.tstep'); if(li) li.classList.toggle('done', cb.checked);
   cb.closest('.labdone').classList.toggle('on', cb.checked);
   const at = cb.closest('.atelier');
   if(at){ const tot = at.querySelectorAll('input[data-lab]').length, dn = at.querySelectorAll('input[data-lab]:checked').length;
@@ -5503,6 +5536,26 @@ function copyCmd(btn){
 function fallbackCopy(txt, ok){
   try{ const ta=document.createElement('textarea'); ta.value=txt; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.opacity='0';
     document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); ok(); }catch(e){}
+}
+
+/* terminal de labo : rejoue la SORTIE ATTENDUE comme un stdout (aucune exécution réelle) */
+function playOutput(btn){
+  const step = btn.closest('.tstep'); if(!step) return;
+  const out = step.querySelector('.tout'); if(!out) return;
+  const body = out.querySelector('.toutbody');
+  const text = decodeURIComponent(btn.dataset.out||'');
+  out.hidden = false; step.classList.add('ran');
+  if(btn._t){ clearInterval(btn._t); btn._t=null; }
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce || !text){ body.textContent = text; return; }
+  body.textContent=''; btn.classList.add('playing');
+  const step3 = Math.max(1, Math.ceil(text.length/90)); // ~1,5 s quel que soit le texte
+  let i=0;
+  btn._t = setInterval(()=>{
+    i += step3; body.textContent = text.slice(0, i);
+    out.scrollTop = out.scrollHeight;
+    if(i>=text.length){ clearInterval(btn._t); btn._t=null; btn.classList.remove('playing'); }
+  }, 16);
 }
 
 view.addEventListener('keydown', e=>{
@@ -6296,20 +6349,20 @@ function renderDemo(d, fid){
     if(d.tools) h += `<div class="srow srow-tools"><span class="sk">Outils</span><div class="toolwrap">${renderTools(d.tools)}</div></div>`;
     h += `</div>`;
   }
-  h += `<ol class="steps">`;
+  h += `<div class="labterm"><div class="ttop"><span class="tdots"><i></i><i></i><i></i></span><span class="ttitle">kali@labo: ~</span><span class="thint">démo · rien ne s'exécute</span></div><div class="tbody">`;
   d.steps.forEach((s,i)=>{
     const dn = ls.has(fid+'#'+i);
-    h += `<li class="astep${dn?' done':''}">
-      <div class="term">
-        <code class="cmd"><span class="prompt">$ </span>${esc(s.cmd)}</code>
-        <button type="button" class="copy" data-copy="${encodeURIComponent(s.cmd)}" aria-label="Copier la commande" title="Copier">⧉</button>
+    h += `<div class="tstep${dn?' done':''}">
+      <div class="tline">
+        <pre class="tpr"><span class="tp1">┌──(<span class="tk">kali㉿labo</span>)-[~]</span>\n<span class="tp2">└─$</span> <span class="tc">${esc(s.cmd)}</span></pre>
+        <span class="tacts">${s.expect?`<button type="button" class="replay" data-out="${encodeURIComponent(s.expect)}" aria-label="Rejouer la commande en simulation" title="Rejouer (simulation)">▶</button>`:''}<button type="button" class="copy" data-copy="${encodeURIComponent(s.cmd)}" aria-label="Copier la commande" title="Copier">⧉</button></span>
       </div>`;
-    if(s.exp) h += `<p class="exp">${esc(s.exp)}</p>`;
-    if(s.expect) h += `<div class="expect"><span class="el">Résultat attendu</span>${esc(s.expect)}</div>`;
-    h += `<label class="labdone${dn?' on':''}"><input type="checkbox" data-lab="${fid}#${i}"${dn?' checked':''}> fait dans mon labo</label>`;
-    h += `</li>`;
+    if(s.exp) h += `<div class="tnote"># ${esc(s.exp)}</div>`;
+    if(s.expect) h += `<div class="tout" hidden><span class="toutlab">sortie simulée</span><span class="toutbody"></span></div>`;
+    h += `<label class="labdone tdone${dn?' on':''}"><input type="checkbox" data-lab="${fid}#${i}"${dn?' checked':''}> fait dans mon labo</label>`;
+    h += `</div>`;
   });
-  h += `</ol>`;
+  h += `</div></div>`;
   if(d.errors) h += `<div class="errs"><b>⚠ Pièges fréquents</b><ul>${d.errors.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`;
   h += `</div>`;
   return h;
