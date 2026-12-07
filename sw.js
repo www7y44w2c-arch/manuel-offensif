@@ -1,7 +1,7 @@
 /* Service worker — Manuel offensif (PWA)
    Stratégie : "réseau d'abord" (toujours la dernière version quand il y a du réseau),
    avec repli sur le cache hors-ligne. Bump la version à chaque mise à jour du contenu. */
-const CACHE = 'manuel-offensif-v1.5';
+const CACHE = 'codex-v1.6';
 const SHELL = [
   './',
   './index.html',
