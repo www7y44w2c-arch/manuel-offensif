@@ -2,7 +2,7 @@
    Stratégie : "réseau d'abord". Le HTML est récupéré en contournant le cache
    HTTP (no-store) pour toujours servir la dernière version quand il y a du réseau,
    avec repli sur le cache hors-ligne. Bump CACHE à chaque mise à jour du contenu. */
-const CACHE = 'codex-v3.5';
+const CACHE = 'codex-v3.6';
 const SHELL = [
   './',
   './index.html',

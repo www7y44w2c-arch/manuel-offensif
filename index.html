@@ -657,7 +657,7 @@ html.fs-xl{font-size:125%}
 .ckitem.on span{color:var(--faint); text-decoration:line-through}
 /* terminal de labo (fenêtre sombre, quel que soit le thème) */
 .labterm{margin:8px 0 2px; border-radius:12px; overflow:hidden; background:#0b0e12; border:1px solid #1e2631; box-shadow:0 14px 34px -18px rgba(0,0,0,.7)}
-.ttop{display:flex; align-items:center; gap:9px; padding:9px 13px; background:#151b22; border-bottom:1px solid #222c37}
+.ttop{display:flex; flex-wrap:wrap; align-items:center; gap:9px; padding:9px 13px; background:#151b22; border-bottom:1px solid #222c37}
 .tdots{display:inline-flex; gap:6px; flex:0 0 auto}
 .tdots i{width:11px; height:11px; border-radius:50%; display:block; background:#3a4250}
 .tdots i:nth-child(1){background:#ff5f56}
@@ -686,6 +686,24 @@ html.fs-xl{font-size:125%}
 .labdone.tdone{margin:10px 0 0; color:#6b7682}
 .labdone.tdone.on{color:#27c93f; font-weight:600}
 .labdone.tdone input{accent-color:#27c93f}
+.tpract{flex:0 0 auto; font-family:var(--mono); font-size:.64rem; color:#8b97a6; background:#121820; border:1px solid #2a333f; border-radius:999px; padding:3px 9px; cursor:pointer; white-space:nowrap}
+.tpract:hover{color:#eef3f8; border-color:#3a4654}
+.tpract.on{color:#27c93f; border-color:#27c93f}
+.tpracline{display:none; align-items:flex-start; gap:7px; margin:7px 0 0}
+.labterm.practicing .tpracline{display:flex}
+.tpin{flex:1 1 auto; min-width:0; background:#05080b; border:1px solid #223042; color:#eef3f8; font-family:var(--mono); font-size:.8rem; padding:5px 8px; border-radius:6px; outline:none}
+.tpin:focus{border-color:#3a4654}
+.tpracline.solved .tpin{border-color:#27c93f; color:#9fe8b8}
+.tpst{flex:0 0 auto; font-family:var(--mono); font-size:.68rem; color:#6b7682; padding-top:6px; white-space:nowrap}
+.tpst.ok{color:#27c93f}
+.tpst.ko{color:#e0a86b}
+/* carte 3D des attaques */
+.carte3d{position:relative; width:100%; height:min(68vh,560px); margin:16px 0 8px; border-radius:16px; overflow:hidden; border:1px solid #1e2631; background:radial-gradient(130% 100% at 50% 0%, #10151c 0%, #0a0d12 70%)}
+.carte3d canvas{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab}
+.carte3d canvas:active{cursor:grabbing}
+.cartelabel{position:absolute; left:12px; bottom:12px; max-width:78%; font-size:.82rem; font-weight:600; color:#eef3f8; background:rgba(9,12,17,.84); border:1px solid #273240; border-radius:9px; padding:6px 11px; opacity:0; transform:translateY(4px); transition:opacity .15s ease, transform .15s ease; pointer-events:none}
+.cartelabel.on{opacity:1; transform:none}
+.carte3d .hint{position:absolute; right:10px; bottom:10px; font-family:var(--mono); font-size:.6rem; letter-spacing:.12em; text-transform:uppercase; color:#5a6775; pointer-events:none}
 </style>
 </head>
 <body>
@@ -727,7 +745,7 @@ html.fs-xl{font-size:125%}
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v3.5 — Codex : accents 3D sur les chapitres (emblèmes filaires qui tournent, économes en batterie)";
+const VERSION = "v3.6 — Codex : carte 3D des attaques + mode entraînement du terminal (retaper la commande, sortie simulée)";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -5350,7 +5368,9 @@ const BOOK = {
 const view = document.getElementById('view');
 
 /* ---------- affichage d'une vue (+ animation d'entrée) ---------- */
+let carteStop=null;
 function paint(html){
+  if(typeof carteStop==='function'){ carteStop(); }
   view.innerHTML = html;
   view.classList.remove('vin'); void view.offsetWidth; view.classList.add('vin');
   updateTabbar();
@@ -5533,6 +5553,66 @@ function mount3dTiles(){
 }
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ if(TILE3D.raf){ cancelAnimationFrame(TILE3D.raf); TILE3D.raf=0; } } else tick3d(); });
 
+/* ---------- carte 3D des attaques (réseau interactif, maison, sans lib) ---------- */
+function mountCarte(){
+  if(typeof carteStop==='function'){ carteStop(); }
+  const cv=document.getElementById('carte3d'); if(!cv) return;
+  const ctx=cv.getContext('2d');
+  const label=document.getElementById('cartelabel');
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const fiches=allFiches(); const idx={}; fiches.forEach((f,i)=>idx[f.id]=i);
+  const chids=[...new Set(fiches.map(f=>f.chid))], C=chids.length, gold=Math.PI*(3-Math.sqrt(5));
+  const centers={}, hue={};
+  chids.forEach((id,i)=>{ const y=1-(i/Math.max(1,C-1))*2, r=Math.sqrt(Math.max(0,1-y*y)), th=gold*i; centers[id]=[Math.cos(th)*r,y,Math.sin(th)*r]; hue[id]=Math.round(i/C*360); });
+  const rnd=s=>{ const x=Math.sin(s*127.1+311.7)*43758.5453; return x-Math.floor(x); };
+  const nodes=fiches.map((f,i)=>{ const c=centers[f.chid]; let x=c[0]+(rnd(i*3+1)-0.5)*0.55, y=c[1]+(rnd(i*3+2)-0.5)*0.55, z=c[2]+(rnd(i*3+3)-0.5)*0.55; const d=Math.hypot(x,y,z)||1, rr=0.72+rnd(i*5+7)*0.3; return {f, x:x/d*rr, y:y/d*rr, z:z/d*rr}; });
+  const seen=new Set(), edges=[];
+  fiches.forEach((f,i)=>(f.see||[]).forEach(sid=>{ const j=idx[sid]; if(j==null) return; const a=Math.min(i,j), b=Math.max(i,j); if(a!==b){ const k=a+'-'+b; if(!seen.has(k)){ seen.add(k); edges.push([a,b]); } } }));
+
+  let W=0,H=0,DPR=1;
+  function size(){ DPR=Math.min(2,window.devicePixelRatio||1); W=cv.clientWidth; H=cv.clientHeight; cv.width=Math.max(1,W*DPR); cv.height=Math.max(1,H*DPR); ctx.setTransform(DPR,0,0,DPR,0,0); }
+  size(); const ro=new ResizeObserver(size); ro.observe(cv);
+
+  let rx=-0.3, ry=0, vry=0.0022, drag=false, moved=0, px=0, py=0, raf=0, hover=-1, pointer=null;
+  function project(){
+    const R=Math.min(W,H)*0.40, cx=W/2, cy=H/2, cam=3.2;
+    const cY=Math.cos(ry),sY=Math.sin(ry),cX=Math.cos(rx),sX=Math.sin(rx);
+    return nodes.map(n=>{ const x1=n.x*cY-n.z*sY, z1=n.x*sY+n.z*cY; const y2=n.y*cX-z1*sX, z2=n.y*sX+z1*cX; const s=cam/(cam-z2); return [cx+x1*R*s, cy+y2*R*s, z2, s]; });
+  }
+  function frame(){
+    if(!reduce && !drag) ry+=vry;
+    const pr=project();
+    ctx.clearRect(0,0,W,H);
+    ctx.lineWidth=1;
+    edges.forEach(([a,b])=>{ const A=pr[a],B=pr[b], al=Math.max(0.03,Math.min(0.5,0.05+((A[3]+B[3])/2-0.7)*0.4)); ctx.strokeStyle='rgba(150,172,205,'+al.toFixed(3)+')'; ctx.beginPath(); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); ctx.stroke(); });
+    const order=pr.map((p,i)=>i).sort((i,j)=>pr[i][2]-pr[j][2]);
+    order.forEach(i=>{ const p=pr[i], n=nodes[i], s=p[3]; const rad=Math.max(1.5,(s-0.6)*6.5), lum=(42+Math.min(34,(s-0.7)*55))|0, a=Math.min(1,0.45+(s-0.7)*1.1);
+      ctx.fillStyle='hsla('+hue[n.f.chid]+',72%,'+lum+'%,'+a.toFixed(2)+')';
+      ctx.beginPath(); ctx.arc(p[0],p[1],rad,0,6.283); ctx.fill();
+      if(i===hover){ ctx.strokeStyle='rgba(255,255,255,.92)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(p[0],p[1],rad+3.5,0,6.283); ctx.stroke(); ctx.lineWidth=1; }
+    });
+    if(pointer){ let best=-1,bd=1e9; for(let i=0;i<pr.length;i++){ const dx=pr[i][0]-pointer[0],dy=pr[i][1]-pointer[1],d=dx*dx+dy*dy; if(d<bd){bd=d;best=i;} } hover=(bd<=22*22)?best:-1; }
+    if(label){ if(hover>=0){ const f=nodes[hover].f, ch=BOOK.chapters.find(c=>c.id===f.chid); label.textContent=f.nameFr+(ch?' — '+ch.title:''); label.classList.add('on'); } else label.classList.remove('on'); }
+    if(!reduce) raf=requestAnimationFrame(frame);
+  }
+  const pos=e=>{ const t=e.touches&&e.touches[0], r=cv.getBoundingClientRect(); const X=t?t.clientX:e.clientX, Y=t?t.clientY:e.clientY; return [X-r.left, Y-r.top]; };
+  const down=e=>{ drag=true; moved=0; const q=pos(e); px=q[0]; py=q[1]; pointer=q; if(reduce) frame(); };
+  const move=e=>{ const q=pos(e); pointer=q; if(drag){ const dx=q[0]-px, dy=q[1]-py; moved+=Math.abs(dx)+Math.abs(dy); ry+=dx*0.006; rx=Math.max(-1.3,Math.min(1.3,rx+dy*0.006)); px=q[0]; py=q[1]; } if(reduce) frame(); };
+  const up=()=>{ if(drag && moved<6 && pointer){ const pr=project(); let best=-1,bd=1e9; for(let i=0;i<pr.length;i++){ const dx=pr[i][0]-pointer[0],dy=pr[i][1]-pointer[1],d=dx*dx+dy*dy; if(d<bd){bd=d;best=i;} } if(best>=0 && bd<=24*24) location.hash=nodes[best].f.id; } drag=false; };
+  cv.addEventListener('pointerdown',down);
+  window.addEventListener('pointermove',move);
+  window.addEventListener('pointerup',up);
+  const onVis=()=>{ if(document.hidden){ cancelAnimationFrame(raf); raf=0; } else if(!reduce && !raf){ raf=requestAnimationFrame(frame); } };
+  document.addEventListener('visibilitychange', onVis);
+  if(!reduce) raf=requestAnimationFrame(frame); else frame();
+  carteStop=()=>{ cancelAnimationFrame(raf); raf=0; ro.disconnect(); cv.removeEventListener('pointerdown',down); window.removeEventListener('pointermove',move); window.removeEventListener('pointerup',up); document.removeEventListener('visibilitychange',onVis); carteStop=null; };
+}
+function renderCarte(){
+  return `<div class="chaptag">Vue d'ensemble</div><h1 class="chtitle">Carte des attaques</h1>`
+    + `<p class="chlede">Les 92 fiches en 3D, groupées par chapitre (une couleur par chapitre) et reliées par les renvois « voir aussi ». Glisse pour faire tourner, touche un nœud pour ouvrir la fiche.</p>`
+    + `<div class="carte3d"><canvas id="carte3d" aria-label="Carte 3D des attaques"></canvas><div class="cartelabel" id="cartelabel" aria-live="polite"></div><span class="hint">glisse pour tourner · touche un nœud</span></div>`;
+}
+
 /* ---------- onglets internes d'une fiche ---------- */
 function activateSeg(seg){
   const fiche = seg.closest('.fiche'); if(!fiche) return;
@@ -5562,6 +5642,8 @@ view.addEventListener('click', e=>{
   if(cp){ copyCmd(cp); return; }
   const rp = e.target.closest('.replay');
   if(rp){ playOutput(rp); return; }
+  const tpb = e.target.closest('.tpract');
+  if(tpb){ const lt=tpb.closest('.labterm'); const on=lt.classList.toggle('practicing'); tpb.setAttribute('aria-pressed',on?'true':'false'); tpb.classList.toggle('on',on); if(on){ const inp=lt.querySelector('.tpin'); if(inp) inp.focus(); } return; }
   const seg = e.target.closest('.seg');
   if(seg){ activateSeg(seg); return; }
   const fd = e.target.closest('[data-fdiff]');
@@ -5601,6 +5683,23 @@ view.addEventListener('change', e=>{
   const det = cb.closest('.checklist');
   if(det){ const tot = det.querySelectorAll('input[data-ck]').length, dn = det.querySelectorAll('input[data-ck]:checked').length;
     const s = det.querySelector('.cksum'); if(s) s.textContent = dn+'/'+tot; }
+});
+
+/* mode entraînement : on retape la commande (vérif de frappe), puis la sortie simulée se joue — rien ne s'exécute */
+view.addEventListener('input', e=>{
+  const tp = e.target.closest('.tpin'); if(!tp) return;
+  const want = decodeURIComponent(tp.dataset.cmd||''), got = tp.value;
+  const line = tp.closest('.tpracline'), st = line.querySelector('.tpst');
+  if(got.trim() === want.trim()){
+    line.classList.add('solved'); st.textContent = '✓ exact'; st.className = 'tpst ok';
+    const step = tp.closest('.tstep'), rb = step && step.querySelector('.replay');
+    if(rb && !step.classList.contains('ran')) playOutput(rb);
+  } else {
+    line.classList.remove('solved');
+    let k=0; while(k<got.length && k<want.length && got[k]===want[k]) k++;
+    st.textContent = got.length ? (k+'/'+want.length) : '';
+    st.className = 'tpst' + (got.length ? ' ko' : '');
+  }
 });
 
 /* copie d'une commande (avec repli si l'API presse-papier est absente) */
@@ -5699,6 +5798,7 @@ function buildRail(){
   });
   h += `<div class="railhead">Annexes</div>`;
   h += `<a class="navchap special" href="#index">⌗ Index des attaques (A→Z)</a>`;
+  h += `<a class="navchap special" href="#carte">◈ Carte des attaques (3D)</a>`;
   h += `<a class="navchap special" href="#cas">◎ Études de cas réelles</a>`;
   h += `<a class="navchap special" href="#glossaire">📖 Glossaire</a>`;
   rail.innerHTML = h;
@@ -6085,6 +6185,7 @@ function renderHome(){
   }
   h += `<div class="hsec"><h2>Pour comprendre</h2></div>`;
   h += `<div class="strip">`
+     + `<a class="pcard" href="#carte"><span class="pn">◈ Carte 3D</span><span class="pt">Les 92 fiches en réseau, à faire tourner</span></a>`
      + `<a class="pcard" href="#cas"><span class="pn">◎ Études de cas</span><span class="pt">De vraies attaques célèbres, reliées aux fiches</span></a>`
      + `<a class="pcard" href="#glossaire"><span class="pn">📖 Glossaire</span><span class="pt">Tous les termes expliqués simplement</span></a>`
      + `</div>`;
@@ -6428,14 +6529,15 @@ function renderDemo(d, fid){
     if(d.tools) h += `<div class="srow srow-tools"><span class="sk">Outils</span><div class="toolwrap">${renderTools(d.tools)}</div></div>`;
     h += `</div>`;
   }
-  h += `<div class="labterm"><div class="ttop"><span class="tdots"><i></i><i></i><i></i></span><span class="ttitle">kali@labo: ~</span><span class="thint">démo · rien ne s'exécute</span></div><div class="tbody">`;
+  h += `<div class="labterm"><div class="ttop"><span class="tdots"><i></i><i></i><i></i></span><span class="ttitle">kali@labo: ~</span><button type="button" class="tpract" aria-pressed="false" title="Retape les commandes pour t'entraîner">⌨ entraînement</button><span class="thint">rien ne s'exécute</span></div><div class="tbody">`;
   d.steps.forEach((s,i)=>{
     const dn = ls.has(fid+'#'+i);
     h += `<div class="tstep${dn?' done':''}">
       <div class="tline">
         <pre class="tpr"><span class="tp1">┌──(<span class="tk">kali㉿labo</span>)-[~]</span>\n<span class="tp2">└─$</span> <span class="tc">${esc(s.cmd)}</span></pre>
         <span class="tacts">${s.expect?`<button type="button" class="replay" data-out="${encodeURIComponent(s.expect)}" aria-label="Rejouer la commande en simulation" title="Rejouer (simulation)">▶</button>`:''}<button type="button" class="copy" data-copy="${encodeURIComponent(s.cmd)}" aria-label="Copier la commande" title="Copier">⧉</button></span>
-      </div>`;
+      </div>
+      <div class="tpracline"><span class="tp2">└─$</span> <input class="tpin" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" data-cmd="${encodeURIComponent(s.cmd)}" aria-label="Retape la commande pour t'entraîner" placeholder="retape la commande ici…"><span class="tpst" aria-live="polite"></span></div>`;
     if(s.exp) h += `<div class="tnote"># ${esc(s.exp)}</div>`;
     if(s.expect) h += `<div class="tout" hidden><span class="toutlab">sortie simulée</span><span class="toutbody"></span></div>`;
     h += `<label class="labdone tdone${dn?' on':''}"><input type="checkbox" data-lab="${fid}#${i}"${dn?' checked':''}> fait dans mon labo</label>`;
@@ -6538,6 +6640,7 @@ function route(){
   if(hash==='' || hash==='accueil'){ paint(renderHome()); window.scrollTo(0,0); markActive('accueil'); return; }
   if(hash==='chapitres'){ paint(renderChapters()); window.scrollTo(0,0); markActive('chapitres'); return; }
   if(hash==='demarrer'){ paint(renderParcours()); window.scrollTo(0,0); markActive('parcours'); return; }
+  if(hash==='carte'){ paint(renderCarte()); mountCarte(); window.scrollTo(0,0); markActive('carte'); return; }
   if(hash==='cas'){ paint(renderCases()); window.scrollTo(0,0); markActive('cas'); return; }
   if(hash==='glossaire'){ paint(renderGlossary()); wireGlossSearch(); window.scrollTo(0,0); markActive('glossaire'); return; }
   if(hash==='index'){ paint(renderIndex()); applyIndexFilter(false); window.scrollTo(0,0); markActive('index'); return; }
