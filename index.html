@@ -715,6 +715,15 @@ html.fs-xl{font-size:125%}
 .homecard.start.anon{background:linear-gradient(120deg,var(--rail),var(--paper)); border-color:var(--ink-soft)}
 .homecard.start.anon .sti{background:var(--ink-soft); color:var(--paper)}
 .homecard.start.anon .sgo{color:var(--ink-soft)}
+.ckitem2{margin:0 0 2px}
+.howto{margin:0 0 6px 35px}
+.howto>summary{cursor:pointer; list-style:none; display:inline-flex; align-items:center; gap:5px; font-family:var(--mono); font-size:.74rem; color:var(--ember); padding:2px 0}
+.howto>summary::-webkit-details-marker{display:none}
+.howto>summary::before{content:"▸"; font-size:.7rem}
+.howto[open]>summary::before{content:"▾"}
+.howto .hw{margin:5px 0 2px; padding:9px 12px; background:var(--surface); border:1px solid var(--line); border-radius:8px; font-size:.86rem; line-height:1.55; color:var(--ink-soft)}
+.howto .hw code{background:var(--rail); border-radius:4px; padding:1px 5px; font-size:.82em; color:var(--ink)}
+.howto .hw b{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -756,7 +765,7 @@ html.fs-xl{font-size:125%}
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v3.8 — Codex : « Anonymat & vie privée » (hygiène de confidentialité légale, check-list cochable)";
+const VERSION = "v3.9 — Codex : « comment faire » (pas-à-pas déroulant sous chaque point de vie privée)";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -5932,29 +5941,44 @@ function anonSet(){ try{ return new Set(JSON.parse(localStorage.getItem(LS_ANON)
 function saveAnon(s){ try{ localStorage.setItem(LS_ANON, JSON.stringify([...s])); }catch(e){} }
 const ANON_GROUPS = [
   ["Identité réseau","📡",[
-    "Activer l'adresse MAC aléatoire (Wi-Fi) : l'identifiant matériel de ta carte change, tu es moins pistable d'un réseau à l'autre.",
-    "Donner à la machine un nom d'hôte neutre (pas ton prénom ni ton nom).",
-    "Désactiver les services de découverte/partage réseau que tu n'utilises pas (ils t'annoncent à tout le réseau)."
+    ["Activer l'adresse MAC aléatoire (Wi-Fi) : l'identifiant matériel de ta carte change, tu es moins pistable d'un réseau à l'autre.",
+     `<b>Windows</b> : Paramètres → Réseau et Internet → Wi-Fi → « Adresses matérielles aléatoires ».<br><b>Linux (NetworkManager)</b> : <code>wifi.cloned-mac-address random</code> sur la connexion, ou l'outil <code>macchanger</code>.<br><b>Android/iOS</b> : dans les options du réseau Wi-Fi, « Adresse Wi-Fi privée / aléatoire ».<br><i>Les libellés exacts varient selon la version.</i>`],
+    ["Donner à la machine un nom d'hôte neutre (pas ton prénom ni ton nom).",
+     `<b>Windows</b> : Paramètres → Système → « Renommer ce PC ».<br><b>Linux</b> : <code>sudo hostnamectl set-hostname mon-pc</code>.<br>Évite « PC-de-Prénom » : le nom d'hôte fuite parfois sur le réseau.`],
+    ["Désactiver les services de découverte/partage réseau que tu n'utilises pas (ils t'annoncent à tout le réseau).",
+     `<b>Windows</b> : Paramètres → Réseau → Paramètres de partage avancés → couper « Découverte du réseau » et « Partage de fichiers » sur les réseaux publics.<br><b>Linux</b> : désactiver les services non utilisés (ex. <code>avahi-daemon</code>, partage SMB).`]
   ]],
   ["Masquer ton IP et ton trafic","🛡️",[
-    "Passer par un VPN de confiance (politique no-logs) ou par Tor pour la navigation sensible.",
-    "Chiffrer le DNS (DoH/DoT) pour que ton fournisseur d'accès ne voie pas tes requêtes.",
-    "Vérifier l'absence de fuites IP / DNS / WebRTC (un test en ligne suffit)."
+    ["Passer par un VPN de confiance (politique no-logs) ou par Tor pour la navigation sensible.",
+     `<b>Tor</b> : installe <b>Tor Browser</b> depuis le site officiel <code>torproject.org</code> (vérifie l'adresse).<br><b>VPN</b> : un fournisseur réputé, audité, sans journaux. <b>Évite les VPN « gratuits »</b> : beaucoup revendent ta navigation. Active le « kill switch » (coupe le net si le VPN tombe).`],
+    ["Chiffrer le DNS (DoH/DoT) pour que ton fournisseur d'accès ne voie pas tes requêtes.",
+     `<b>Firefox</b> : Paramètres → Vie privée et sécurité → « DNS via HTTPS » → Protection maximale.<br><b>Windows 11</b> : Paramètres → Réseau → propriétés de la carte → « Attribution du serveur DNS » → chiffré (DoH).<br>Choisis un résolveur respectueux de la vie privée.`],
+    ["Vérifier l'absence de fuites IP / DNS / WebRTC (un test en ligne suffit).",
+     `Avec le VPN/Tor actif, ouvre un test de fuites (cherche « DNS leak test » ou « browserleaks »). L'IP et les DNS affichés doivent être ceux du VPN/Tor, pas les tiens.<br>Si <b>WebRTC</b> montre ta vraie IP : désactive-le (Firefox : <code>media.peerconnection.enabled</code> à <code>false</code>) ou utilise Tor Browser.`]
   ]],
   ["Empreinte du navigateur","🧭",[
-    "Utiliser un navigateur durci (Firefox renforcé ou Tor Browser) et limiter les extensions (chacune ajoute une signature).",
-    "Bloquer traqueurs, scripts tiers et cookies tiers ; nettoyer à la fermeture.",
-    "Ne pas se connecter à ses comptes perso pendant une session « anonyme » (ça casse l'anonymat)."
+    ["Utiliser un navigateur durci (Firefox renforcé ou Tor Browser) et limiter les extensions (chacune ajoute une signature).",
+     `<b>Tor Browser</b> est le plus anonyme (tout le monde se ressemble). Sinon <b>Firefox</b> avec confidentialité « stricte ». Moins tu as d'extensions, moins tu es unique.<br>Teste ton unicité sur un site de type « cover your tracks ».`],
+    ["Bloquer traqueurs, scripts tiers et cookies tiers ; nettoyer à la fermeture.",
+     `Un bloqueur de contenu réputé et open source (ex. uBlock Origin). Navigateur → Vie privée → « Supprimer cookies et données à la fermeture », et refuser les cookies tiers.`],
+    ["Ne pas se connecter à ses comptes perso pendant une session « anonyme » (ça casse l'anonymat).",
+     `Un seul login à ton vrai compte (mail, réseau social) relie toute la session à toi. Garde un <b>profil de navigateur dédié</b> ou la fenêtre privée/Tor, sans jamais t'y connecter à tes comptes réels.`]
   ]],
   ["Hygiène d'identité","🪪",[
-    "Cloisonner : un profil ou une VM dédiés, séparés de ta vie perso.",
-    "Jamais le même e-mail / pseudo / mot de passe entre deux contextes.",
-    "Nettoyer les métadonnées des fichiers que tu publies (EXIF des photos, auteur des documents)."
+    ["Cloisonner : un profil ou une VM dédiés, séparés de ta vie perso.",
+     `Crée un <b>profil Firefox</b> séparé (<code>about:profiles</code>) ou une <b>VM</b> dédiée pour ce que tu veux isoler. Rien ne doit passer d'un monde à l'autre (fichiers, comptes, copier-coller).`],
+    ["Jamais le même e-mail / pseudo / mot de passe entre deux contextes.",
+     `Réutiliser un pseudo relie tes identités entre elles. Utilise des alias e-mail différents et un <b>gestionnaire de mots de passe</b> pour des mots de passe uniques.`],
+    ["Nettoyer les métadonnées des fichiers que tu publies (EXIF des photos, auteur des documents).",
+     `Une photo peut contenir le lieu (GPS) et l'appareil ; un document, ton nom d'auteur.<br><b>Windows</b> : clic droit → Propriétés → Détails → « Supprimer les propriétés… ».<br>Outils : <code>exiftool</code>, ou <code>mat2</code> (Linux) qui nettoie tout d'un coup.`]
   ]],
   ["Vérifier","🔍",[
-    "Confirmer l'IP publique vue de l'extérieur : ce n'est pas la tienne.",
-    "Vérifier l'heure, le fuseau et la langue — des détails qui te trahissent.",
-    "Rappel : l'anonymat protège ta vie privée ; il n'autorise rien d'illégal."
+    ["Confirmer l'IP publique vue de l'extérieur : ce n'est pas la tienne.",
+     `Ouvre un site « quelle est mon IP ». Avec VPN/Tor, l'IP et le pays affichés doivent être ceux du service, pas ta vraie connexion.`],
+    ["Vérifier l'heure, le fuseau et la langue — des détails qui te trahissent.",
+     `Un fuseau horaire ou une langue système qui ne collent pas avec l'IP affichée, c'est un signal. Tor Browser uniformise déjà ces réglages.`],
+    ["Rappel : l'anonymat protège ta vie privée ; il n'autorise rien d'illégal.",
+     `Ces mesures servent à protéger ta vie privée et tes recherches légitimes. Elles ne couvrent et n'autorisent aucune action illégale.`]
   ]]
 ];
 function renderAnon(){
@@ -5963,8 +5987,10 @@ function renderAnon(){
   ANON_GROUPS.forEach((g,gi)=>{
     const [label,icon,items]=g;
     body += `<div class="ckgroup"><div class="ckgh"><span class="cki" aria-hidden="true">${icon}</span>${esc(label)}</div>`;
-    items.forEach((it,i)=>{ const key='anon#'+gi+'#'+i, on=as.has(key); tot++; if(on)done++;
-      body += `<label class="ckitem${on?' on':''}"><input type="checkbox" data-anon="${key}"${on?' checked':''}><span>${esc(it)}</span></label>`; });
+    items.forEach((it,i)=>{ const [t,how]=it; const key='anon#'+gi+'#'+i, on=as.has(key); tot++; if(on)done++;
+      body += `<div class="ckitem2"><label class="ckitem${on?' on':''}"><input type="checkbox" data-anon="${key}"${on?' checked':''}><span>${esc(t)}</span></label>`;
+      if(how) body += `<details class="howto"><summary>comment faire</summary><div class="hw">${how}</div></details>`;
+      body += `</div>`; });
     body += `</div>`;
   });
   let h = `<div class="chaptag">Vie privée</div><h1 class="chtitle">Anonymat &amp; vie privée</h1>`;
