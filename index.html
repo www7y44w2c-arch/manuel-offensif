@@ -710,8 +710,11 @@ html.fs-xl{font-size:125%}
 .homecard.start.labo .sgo{color:var(--green)}
 .bootwrap{margin:16px 0 4px}
 .bootend{margin:14px 0 4px; padding:11px 14px; background:var(--green-soft); border-left:3px solid var(--green); border-radius:0 9px 9px 0; font-size:.9rem; line-height:1.5; color:var(--ink)}
-.bootreset{margin:14px 0 2px; appearance:none;-webkit-appearance:none; font:inherit; font-size:.85rem; font-weight:600; color:var(--ink-soft); background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:8px 16px; cursor:pointer}
-.bootreset:hover{border-color:var(--ember); color:var(--ink)}
+.bootreset,.anonreset{margin:14px 0 2px; appearance:none;-webkit-appearance:none; font:inherit; font-size:.85rem; font-weight:600; color:var(--ink-soft); background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:8px 16px; cursor:pointer}
+.bootreset:hover,.anonreset:hover{border-color:var(--ember); color:var(--ink)}
+.homecard.start.anon{background:linear-gradient(120deg,var(--rail),var(--paper)); border-color:var(--ink-soft)}
+.homecard.start.anon .sti{background:var(--ink-soft); color:var(--paper)}
+.homecard.start.anon .sgo{color:var(--ink-soft)}
 </style>
 </head>
 <body>
@@ -753,7 +756,7 @@ html.fs-xl{font-size:125%}
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v3.7 — Codex : « Démarrer ton labo » (check-list de démarrage générique, cases persistantes)";
+const VERSION = "v3.8 — Codex : « Anonymat & vie privée » (hygiène de confidentialité légale, check-list cochable)";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -5654,6 +5657,8 @@ view.addEventListener('click', e=>{
   if(tpb){ const lt=tpb.closest('.labterm'); const on=lt.classList.toggle('practicing'); tpb.setAttribute('aria-pressed',on?'true':'false'); tpb.classList.toggle('on',on); if(on){ const inp=lt.querySelector('.tpin'); if(inp) inp.focus(); } return; }
   const br = e.target.closest('.bootreset');
   if(br){ saveBoot(new Set()); paint(renderLabo()); window.scrollTo(0,0); markActive('labo'); return; }
+  const ar = e.target.closest('.anonreset');
+  if(ar){ saveAnon(new Set()); paint(renderAnon()); window.scrollTo(0,0); markActive('anonymat'); return; }
   const seg = e.target.closest('.seg');
   if(seg){ activateSeg(seg); return; }
   const fd = e.target.closest('[data-fdiff]');
@@ -5702,6 +5707,16 @@ view.addEventListener('change', e=>{
   cb.checked ? bs.add(id) : bs.delete(id); saveBoot(bs);
   const it = cb.closest('.ckitem'); if(it) it.classList.toggle('on', cb.checked);
   const all = view.querySelectorAll('input[data-boot]'), tot = all.length, dn = view.querySelectorAll('input[data-boot]:checked').length;
+  const pc = view.querySelector('.homecard.prog'); if(pc){ const p=Math.round(dn/tot*100); const b=pc.querySelector('.ph b'); if(b) b.textContent=dn; const c=pc.querySelector('.pc'); if(c) c.textContent=p+'%'; const bar=pc.querySelector('.bar i'); if(bar) bar.style.setProperty('--p', p+'%'); }
+});
+
+/* « Anonymat & vie privée » : cases persistantes (clé codex-anon) + progression */
+view.addEventListener('change', e=>{
+  const cb = e.target.closest('input[data-anon]'); if(!cb) return;
+  const as = anonSet(), id = cb.dataset.anon;
+  cb.checked ? as.add(id) : as.delete(id); saveAnon(as);
+  const it = cb.closest('.ckitem'); if(it) it.classList.toggle('on', cb.checked);
+  const all = view.querySelectorAll('input[data-anon]'), tot = all.length, dn = view.querySelectorAll('input[data-anon]:checked').length;
   const pc = view.querySelector('.homecard.prog'); if(pc){ const p=Math.round(dn/tot*100); const b=pc.querySelector('.ph b'); if(b) b.textContent=dn; const c=pc.querySelector('.pc'); if(c) c.textContent=p+'%'; const bar=pc.querySelector('.bar i'); if(bar) bar.style.setProperty('--p', p+'%'); }
 });
 
@@ -5806,7 +5821,7 @@ function ficheById(id){ return allFiches().find(f=>f.id===id); }
 
 /* ---------- navigation rail ---------- */
 function buildRail(){
-  let h = `<a class="navchap special" href="#accueil">⌂ Accueil</a><a class="navchap special" href="#demarrer">➜ Démarrer ici (parcours)</a><a class="navchap special" href="#labo">⏻ Démarrer ton labo</a><a class="navchap special" href="#chapitres">▦ Tous les chapitres</a>`;
+  let h = `<a class="navchap special" href="#accueil">⌂ Accueil</a><a class="navchap special" href="#demarrer">➜ Démarrer ici (parcours)</a><a class="navchap special" href="#labo">⏻ Démarrer ton labo</a><a class="navchap special" href="#anonymat">🕶 Anonymat &amp; vie privée</a><a class="navchap special" href="#chapitres">▦ Tous les chapitres</a>`;
   h += `<div class="railhead">Chapitres</div>`;
   BOOK.chapters.forEach(ch=>{
     h += `<a class="navchap" href="#${ch.id}"><span class="n">${ch.num}</span>${esc(ch.title)}</a>`;
@@ -5909,6 +5924,55 @@ function renderLabo(){
   h += `<div class="bootwrap">${body}</div>`;
   h += `<div class="bootend"><b>En fin de session :</b> restaure le snapshot « état propre » (ou éteins les VMs), puis supprime les captures et fichiers sensibles.</div>`;
   h += `<button type="button" class="bootreset">↺ Tout décocher pour la prochaine session</button>`;
+  return h;
+}
+/* ---------- « Anonymat & vie privée » : hygiène de confidentialité légale (ta propre machine) ---------- */
+const LS_ANON = 'codex-anon';
+function anonSet(){ try{ return new Set(JSON.parse(localStorage.getItem(LS_ANON)||'[]')); }catch(e){ return new Set(); } }
+function saveAnon(s){ try{ localStorage.setItem(LS_ANON, JSON.stringify([...s])); }catch(e){} }
+const ANON_GROUPS = [
+  ["Identité réseau","📡",[
+    "Activer l'adresse MAC aléatoire (Wi-Fi) : l'identifiant matériel de ta carte change, tu es moins pistable d'un réseau à l'autre.",
+    "Donner à la machine un nom d'hôte neutre (pas ton prénom ni ton nom).",
+    "Désactiver les services de découverte/partage réseau que tu n'utilises pas (ils t'annoncent à tout le réseau)."
+  ]],
+  ["Masquer ton IP et ton trafic","🛡️",[
+    "Passer par un VPN de confiance (politique no-logs) ou par Tor pour la navigation sensible.",
+    "Chiffrer le DNS (DoH/DoT) pour que ton fournisseur d'accès ne voie pas tes requêtes.",
+    "Vérifier l'absence de fuites IP / DNS / WebRTC (un test en ligne suffit)."
+  ]],
+  ["Empreinte du navigateur","🧭",[
+    "Utiliser un navigateur durci (Firefox renforcé ou Tor Browser) et limiter les extensions (chacune ajoute une signature).",
+    "Bloquer traqueurs, scripts tiers et cookies tiers ; nettoyer à la fermeture.",
+    "Ne pas se connecter à ses comptes perso pendant une session « anonyme » (ça casse l'anonymat)."
+  ]],
+  ["Hygiène d'identité","🪪",[
+    "Cloisonner : un profil ou une VM dédiés, séparés de ta vie perso.",
+    "Jamais le même e-mail / pseudo / mot de passe entre deux contextes.",
+    "Nettoyer les métadonnées des fichiers que tu publies (EXIF des photos, auteur des documents)."
+  ]],
+  ["Vérifier","🔍",[
+    "Confirmer l'IP publique vue de l'extérieur : ce n'est pas la tienne.",
+    "Vérifier l'heure, le fuseau et la langue — des détails qui te trahissent.",
+    "Rappel : l'anonymat protège ta vie privée ; il n'autorise rien d'illégal."
+  ]]
+];
+function renderAnon(){
+  const as = anonSet();
+  let tot=0, done=0, body='';
+  ANON_GROUPS.forEach((g,gi)=>{
+    const [label,icon,items]=g;
+    body += `<div class="ckgroup"><div class="ckgh"><span class="cki" aria-hidden="true">${icon}</span>${esc(label)}</div>`;
+    items.forEach((it,i)=>{ const key='anon#'+gi+'#'+i, on=as.has(key); tot++; if(on)done++;
+      body += `<label class="ckitem${on?' on':''}"><input type="checkbox" data-anon="${key}"${on?' checked':''}><span>${esc(it)}</span></label>`; });
+    body += `</div>`;
+  });
+  let h = `<div class="chaptag">Vie privée</div><h1 class="chtitle">Anonymat &amp; vie privée</h1>`;
+  h += `<p class="chlede">Rendre ta propre machine moins traçable en ligne : une hygiène de confidentialité, légale. Coche au fur et à mesure — ça reste sur cet appareil. <b>L'anonymat protège ta vie privée ; il n'autorise rien d'illégal.</b></p>`;
+  h += `<div class="homecard prog"><div class="ph"><span><b>${done}</b> / ${tot} étapes</span><span class="pc">${Math.round(done/tot*100)}%</span></div><span class="bar big"><i style="--p:${Math.round(done/tot*100)}%"></i></span></div>`;
+  h += `<div class="bootwrap">${body}</div>`;
+  h += `<div class="bootend"><b>À garder en tête :</b> aucun outil ne rend « 100% invisible » ; c'est un cumul de bonnes habitudes. La plus grosse fuite, c'est presque toujours une erreur humaine (se reconnecter à un compte perso, publier une photo avec sa position).</div>`;
+  h += `<button type="button" class="anonreset">↺ Tout décocher</button>`;
   return h;
 }
 function renderParcours(){
@@ -6236,6 +6300,7 @@ function renderHome(){
 
   h += `<a class="homecard start" href="#demarrer"><span class="sti" aria-hidden="true">▶</span><span class="stx"><b>Démarrer ici — parcours guidé</b><span>Les ${nbFi} fiches dans l'ordre, du plus simple au plus dur · ${nbRead}/${nbFi}</span></span><span class="sgo" aria-hidden="true">→</span></a>`;
   h += `<a class="homecard start labo" href="#labo"><span class="sti" aria-hidden="true">⏻</span><span class="stx"><b>Démarrer ton labo</b><span>La check-list à suivre quand tu t'installes : VM, cibles, outils, connexion</span></span><span class="sgo" aria-hidden="true">→</span></a>`;
+  h += `<a class="homecard start anon" href="#anonymat"><span class="sti" aria-hidden="true">🕶</span><span class="stx"><b>Anonymat &amp; vie privée</b><span>Rendre ta machine moins traçable : MAC aléatoire, VPN/Tor, empreinte, hygiène</span></span><span class="sgo" aria-hidden="true">→</span></a>`;
 
   h += `<div class="hsec"><h2>Par niveau</h2><a href="#index" data-setdiff="0">Index complet</a></div>`;
   h += `<div class="strip">` + [1,2,3,4].map(d=>{
@@ -6708,6 +6773,7 @@ function route(){
   if(hash==='chapitres'){ paint(renderChapters()); window.scrollTo(0,0); markActive('chapitres'); return; }
   if(hash==='demarrer'){ paint(renderParcours()); window.scrollTo(0,0); markActive('parcours'); return; }
   if(hash==='labo'){ paint(renderLabo()); window.scrollTo(0,0); markActive('labo'); return; }
+  if(hash==='anonymat'){ paint(renderAnon()); window.scrollTo(0,0); markActive('anonymat'); return; }
   if(hash==='carte'){ paint(renderCarte()); mountCarte(); window.scrollTo(0,0); markActive('carte'); return; }
   if(hash==='cas'){ paint(renderCases()); window.scrollTo(0,0); markActive('cas'); return; }
   if(hash==='glossaire'){ paint(renderGlossary()); wireGlossSearch(); window.scrollTo(0,0); markActive('glossaire'); return; }
