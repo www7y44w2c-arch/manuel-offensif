@@ -631,6 +631,10 @@ html.fs-xl{font-size:125%}
 .labdone.on{color:var(--green); font-weight:600}
 .errs b{display:block; margin-bottom:4px}
 .prereq{margin:4px 0 0}
+.modelbox{margin:14px 0 16px; padding:13px 16px; background:var(--ember-soft); border:1px solid var(--line); border-left:3px solid var(--ember); border-radius:var(--rad)}
+.modelbox .mhead{font-family:var(--mono); font-size:.76rem; letter-spacing:.02em; color:var(--ember); font-weight:700; margin-bottom:6px}
+.modelbox .mbody{font-size:1rem; line-height:1.62; color:var(--ink)}
+.modelbox .mbody b{color:var(--ink); font-weight:700}
 .overview{margin:18px 0 2px; border-top:1px dashed var(--line); padding-top:14px}
 .overview summary{cursor:pointer; font-family:var(--mono); font-size:.76rem; letter-spacing:.04em; color:var(--faint); font-weight:600; list-style:none}
 .overview summary::-webkit-details-marker{display:none}
@@ -765,7 +769,7 @@ html.fs-xl{font-size:125%}
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v3.9 — Codex : « comment faire » (pas-à-pas déroulant sous chaque point de vie privée)";
+const VERSION = "v4.0 — Codex : « modèle mental » (une analogie « pourquoi ça marche » sur les 92 fiches)";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -925,6 +929,7 @@ const BOOK = {
         attack:"TA0043 · passive",
         definition:"Collecter de l'information sur une cible à partir de sources ouvertes et publiques, sans jamais interagir directement avec ses systèmes.",
         objective:"Dresser la carte d'une organisation (domaines, adresses e-mail, employés, technologies, fuites) avant tout contact, pour préparer un hameçonnage ciblé ou repérer des points d'entrée — le tout sans déclencher la moindre alerte.",
+        model:"Avant de cambrioler une maison, on ne force pas la porte : on observe. Qui habite là, à quelle heure ils partent, la marque de la serrure, un double de clé sous le paillasson. L'OSINT, c'est ça — tu reconstitues la cible à partir de ce que l'organisation et les autres ont déjà rendu public (DNS, certificats, réseaux pro, fuites). Ça marche parce qu'une organisation laisse des traces partout, et que <b>regarder une information publique n'alerte personne</b> : tu n'as touché à rien.",
         mechanism:`<p>Rien n'est envoyé à la cible : on interroge des tiers qui détiennent déjà l'information.</p>
           <ul>
             <li><b>WHOIS / RDAP</b> : qui a enregistré un domaine, quand, chez quel registrar.</li>
@@ -971,6 +976,7 @@ const BOOK = {
         attack:"T1595 · Active Scanning",
         definition:"Envoyer des paquets réseau à une cible pour découvrir quelles machines sont allumées, quels ports sont ouverts, et quels services (et versions) écoutent derrière.",
         objective:"Transformer une adresse IP en carte exploitable : « le port 21 est ouvert, c'est vsftpd 2.3.4 » oriente directement vers les vulnérabilités connues de cette version.",
+        model:"Un scan de ports, c'est faire le tour d'un bâtiment et pousser chaque porte et fenêtre pour voir lesquelles s'ouvrent, puis lire l'écriteau sur chaque porte ouverte (« accueil », « salle serveur »). Un port ouvert = une porte vers un service ; la version = la marque de la serrure. Ça marche parce qu'un service <b>doit répondre</b> sur son port pour être utilisable : l'ouverture est inévitable s'il veut servir. Contrairement à l'OSINT, ici tu frappes vraiment aux portes — donc ça peut se détecter.",
         mechanism:`<p>Le cœur du scan repose sur la poignée de main TCP (<i>three-way handshake</i>) : <code>SYN → SYN/ACK → ACK</code>. Nmap joue avec ces paquets pour déduire l'état d'un port sans toujours finir la connexion.</p>
           <ul>
             <li><b>Scan SYN</b> (<code>-sS</code>, « half-open ») : Nmap envoie un SYN. Un <code>SYN/ACK</code> en retour = port <b>ouvert</b> ; un <code>RST</code> = <b>fermé</b> ; aucune réponse = <b>filtré</b> (pare-feu). Nmap n'envoie pas le ACK final, donc la connexion n'est jamais vraiment établie — plus discret et plus rapide. Nécessite les droits root.</li>
@@ -1014,6 +1020,7 @@ const BOOK = {
         attack:"T1590.002 · DNS",
         definition:"Cartographier l'infrastructure DNS d'une cible et découvrir ses sous-domaines, dont beaucoup ne sont liés nulle part publiquement (préprod, admin, VPN…).",
         objective:"Chaque sous-domaine est une porte potentielle. Un dev.cible.com oublié tourne souvent une version plus vieille et moins protégée que le site principal.",
+        model:"Le DNS, c'est l'annuaire public de l'organisation : chaque machine joignable par son nom y a sa ligne. Énumérer les sous-domaines, c'est lire tout l'annuaire pour trouver des bureaux qu'on ne t'a jamais montrés (vpn., dev., admin.). Le transfert de zone (AXFR), c'est demander qu'on te photocopie l'annuaire entier d'un coup — normalement, c'est refusé. Ça marche parce qu'une machine joignable par son nom doit, par construction, être inscrite quelque part : <b>le nom finit toujours par fuiter.</b>",
         mechanism:`<p>Deux approches, souvent combinées :</p>
           <ul>
             <li><b>Passive</b> : agréger des sources qui connaissent déjà les sous-domaines — Certificate Transparency (crt.sh), moteurs DNS passifs, index publics. Aucun paquet vers la cible.</li>
@@ -1059,6 +1066,7 @@ const BOOK = {
         attack:"T1595.003 · Wordlist Scanning",
         definition:"Deviner les chemins, fichiers et répertoires d'un site qui ne sont liés par aucune page visible, en testant une liste de noms courants.",
         objective:"Trouver ce qui n'est pas censé être trouvé : panneaux d'administration (/admin), sauvegardes (.bak, .zip), fichiers de configuration, anciennes versions, API non documentées.",
+        model:"Un site web, c'est un bâtiment où seules quelques salles sont indiquées dans le hall (les liens). La découverte de contenu, c'est parcourir chaque couloir en essayant les poignées à partir d'une liste de noms de salles courants (/admin, /backup, /login). Ça marche parce que le serveur <b>te répond</b> si un chemin existe (200) ou non (404), même si aucun lien n'y mène : <b>non listé ne veut pas dire caché.</b>",
         mechanism:`<p>Le serveur répond par un <b>code de statut HTTP</b> à chaque requête. L'outil tente des centaines de noms issus d'une wordlist et trie selon la réponse :</p>
           <ul>
             <li><code>200</code> — la ressource existe et est servie.</li>
@@ -1129,6 +1137,7 @@ const BOOK = {
         attack:"T1557 · fiche mère",
         definition:"Se placer entre deux machines qui croient se parler directement, pour lire (passif) ou modifier (actif) le trafic qui transite.",
         objective:"Capturer des identifiants, des jetons de session ou des données sensibles ; injecter du contenu malveillant ; ou simplement observer pour préparer la suite. C'est le socle de la plupart des attaques de ce chapitre.",
+        model:"Imagine deux personnes qui se passent des mots en classe via un intermédiaire qu'elles croient fiable : s'il te confie ce rôle, tu lis tout — et tu peux changer un mot au passage. Le MITM, c'est se glisser sur le chemin entre deux machines qui se croient en tête-à-tête. Ça marche parce que sur un réseau, « à qui je parle » repose sur des repères (adresse MAC, DNS, certificat) qu'on peut usurper <b>si rien ne les authentifie vraiment</b>.",
         mechanism:`<p>Le MITM n'est pas une attaque unique mais une <b>position</b>, atteinte par différents moyens selon la couche visée :</p>
           <ul>
             <li><b>Couche 2 (LAN)</b> : empoisonnement ARP, DHCP pirate, empoisonnement LLMNR/NBT-NS — on détourne l'aiguillage local.</li>
@@ -1170,6 +1179,7 @@ const BOOK = {
         attack:"T1557.002",
         definition:"Envoyer de faux messages ARP sur le réseau local pour associer l'adresse IP d'une autre machine (souvent la passerelle) à sa propre adresse MAC, et ainsi détourner le trafic vers soi.",
         objective:"Devenir l'homme du milieu sur un LAN Ethernet ou Wi-Fi, sans toucher aux équipements : c'est la méthode MITM de couche 2 la plus classique.",
+        model:"Sur un réseau local, pour livrer un paquet on crie « qui a l'adresse IP X ? » et on fait confiance à la première réponse. L'empoisonnement ARP, c'est répondre « c'est moi ! » à la place de la passerelle — un faux facteur qui affirme habiter à l'adresse du vrai destinataire. Tout le courrier passe désormais par toi. Ça marche parce qu'ARP n'a <b>aucune authentification</b> : la dernière réponse écrase la précédente, sans preuve.",
         mechanism:`<p>Le protocole ARP traduit une adresse IP en adresse MAC (« qui a 192.168.1.1 ? dis-le moi »). Son défaut de conception : <b>il n'y a aucune authentification</b>. Une machine accepte et met en cache n'importe quelle réponse ARP, même non sollicitée (<i>gratuitous ARP</i>).</p>
           <p>L'attaquant envoie en continu deux mensonges : à la victime, « la passerelle, c'est ma MAC » ; à la passerelle, « la victime, c'est ma MAC ». Les deux mettent à jour leur cache, et tout leur trafic passe désormais par l'attaquant, qui le relaie (ip_forward) pour rester transparent.</p>`,
         phases:[
@@ -1206,6 +1216,7 @@ const BOOK = {
         attack:"T1557 (local) · voir aussi cache poisoning",
         definition:"Fausser la résolution d'un nom de domaine pour qu'il pointe vers l'adresse IP choisie par l'attaquant, redirigeant la victime vers un faux serveur.",
         objective:"Rediriger silencieusement banque.com ou intranet.local vers une page pirate (phishing, capture d'identifiants) sans que l'URL change dans le navigateur.",
+        model:"Le DNS, c'est le carnet d'adresses qui traduit banque.com en une IP. L'empoisonnement DNS, c'est glisser une fausse fiche dans ce carnet : la victime tape la bonne adresse mais arrive chez toi, l'URL inchangée. Ça marche parce que la victime fait confiance au <b>nom</b>, pas à l'IP derrière — et qu'une réponse DNS non signée (DNSSEC) peut être falsifiée ou devancée.",
         mechanism:`<p>Deux familles, à ne pas confondre :</p>
           <ul>
             <li><b>DNS spoofing local (via MITM)</b> : une fois en position d'homme du milieu (ex. par ARP spoofing), l'attaquant répond lui-même aux requêtes DNS de la victime avec de fausses IP. C'est le cas pratique du labo.</li>
@@ -1246,6 +1257,7 @@ const BOOK = {
         attack:"T1557.001",
         definition:"Abuser des protocoles de résolution de noms de secours de Windows (LLMNR et NBT-NS) pour capturer les empreintes d'authentification NTLM des machines du réseau.",
         objective:"Récupérer des identifiants Windows (hash NTLMv2) sans phishing, simplement en écoutant le réseau — point de départ classique d'une compromission d'Active Directory.",
+        model:"Quand un PC Windows ne trouve pas un nom par DNS, il crie à la cantonade sur le réseau local : « quelqu'un connaît \\\\serveur-compta ? ». L'empoisonnement LLMNR, c'est répondre « oui, c'est moi » — et la machine, polie, te présente aussitôt son empreinte d'authentification pour se connecter. Ça marche parce que ce mécanisme de secours <b>fait confiance à n'importe quel répondeur</b> du réseau, sans vérification.",
         mechanism:`<p>Quand un poste Windows cherche un nom (ex. un partage mal orthographié \\\\serveur-qui-nexiste-pas), et que le DNS échoue, il crie sur tout le réseau local via <b>LLMNR</b> et <b>NBT-NS</b> : « quelqu'un connaît ce nom ? ». Ces protocoles n'authentifient personne : l'attaquant répond « oui, c'est moi ! ».</p>
           <p>Le poste tente alors de s'authentifier auprès de l'attaquant, et lui envoie son <b>empreinte NTLMv2</b>. Deux suites possibles : la <b>casser hors ligne</b> (si le mot de passe est faible, → Ch. 8) ou la <b>relayer</b> en temps réel vers une autre machine qui accepte ce compte (SMB relay), pour s'y authentifier sans jamais connaître le mot de passe (→ Ch. 9, NTLM relay).</p>`,
         phases:[
@@ -1282,6 +1294,7 @@ const BOOK = {
         attack:"T1557.003",
         definition:"Soit noyer le serveur DHCP légitime pour vider son stock d'adresses (starvation), soit se faire passer pour le serveur DHCP (rogue) afin de distribuer aux victimes une configuration réseau piégée.",
         objective:"Devenir l'homme du milieu dès l'attribution d'adresse : le serveur DHCP pirate désigne l'attaquant comme passerelle et comme serveur DNS de toutes les nouvelles machines.",
+        model:"En arrivant sur un réseau, une machine demande à l'aveugle « donnez-moi une adresse et par où je sors ». Le DHCP pirate, c'est être le premier à répondre et lui désigner… toi comme porte de sortie et comme DNS. La victime est piégée dès son premier souffle sur le réseau. Ça marche parce que le client <b>accepte la première offre venue</b>, sans savoir laquelle est légitime.",
         mechanism:`<p>Le DHCP attribue automatiquement IP, passerelle et DNS aux machines qui se connectent, via un échange <b>DORA</b> (Discover, Offer, Request, Acknowledge). Lui aussi fait confiance sans authentifier.</p>
           <ul>
             <li><b>Starvation</b> : l'attaquant inonde le serveur de demandes avec de fausses adresses MAC, jusqu'à épuiser le pool d'adresses. Plus personne n'obtient d'IP — c'est aussi un déni de service (→ Ch. 3).</li>
@@ -1321,6 +1334,7 @@ const BOOK = {
         attack:"T1040",
         definition:"Écouter et enregistrer le trafic qui passe sur une interface réseau, pour en extraire des informations (identifiants en clair, configurations, versions, VLAN).",
         objective:"Phase de collecte par excellence : le sniffing révèle les services, les adresses, parfois des mots de passe en clair, et confirme le succès d'un MITM.",
+        model:"Sur un réseau, beaucoup de paroles sont dites à voix haute. Le sniffing, c'est tendre l'oreille et tout noter : qui parle, à qui, et quoi — parfois un mot de passe lancé en clair. Ça marche parce qu'une carte réseau peut écouter tout ce qui passe à sa portée (mode moniteur/promiscuité), et que <b>ce qui n'est pas chiffré est lisible par quiconque écoute</b>.",
         mechanism:`<p>Une carte réseau en mode <b>promiscuité</b> (promiscuous mode) capture tous les paquets qu'elle voit, pas seulement ceux qui lui sont destinés. Sur un réseau commuté moderne, un switch n'envoie à chaque port que le trafic concerné — d'où la nécessité, pour tout voir, soit d'un <b>SPAN/port mirror</b> (côté admin), soit d'un <b>MITM</b> préalable (ARP spoofing) pour faire transiter le trafic par soi.</p>
           <p>C'est fondamentalement <b>passif</b> : on n'émet rien, donc c'est difficile à détecter. La valeur dépend du chiffrement : un login HTTP en clair est lisible, un login HTTPS ne l'est pas.</p>`,
         phases:[
@@ -1357,6 +1371,7 @@ const BOOK = {
         attack:"Couche 2 · segmentation",
         definition:"Contourner la séparation en VLAN d'un réseau commuté pour atteindre un VLAN auquel on ne devrait pas avoir accès.",
         objective:"Franchir une frontière de segmentation censée isoler les réseaux (ex. passer du VLAN « invités » au VLAN « serveurs ») sans routeur ni pare-feu entre les deux.",
+        model:"Un commutateur range les machines dans des pièces séparées (VLAN) censées ne pas communiquer. Le saut de VLAN, c'est profiter d'une porte mal fermée — se déguiser en commutateur (le switch t'ouvre tout), ou emballer son paquet dans deux étiquettes pour qu'il traverse la cloison. Ça marche parce que la séparation VLAN est une <b>convention de configuration, pas un mur</b> : mal réglée, elle se contourne.",
         mechanism:`<p>Deux techniques distinctes :</p>
           <ul>
             <li><b>Switch spoofing (abus de DTP)</b> : certains ports Cisco négocient automatiquement s'ils deviennent des liens « trunk » (qui transportent tous les VLAN) via le protocole DTP. L'attaquant se fait passer pour un switch et négocie un trunk : il reçoit alors le trafic de tous les VLAN.</li>
@@ -1396,6 +1411,7 @@ const BOOK = {
         attack:"T1539 · T1563",
         definition:"Prendre le contrôle d'une session déjà ouverte et authentifiée, en volant ou devinant l'identifiant de session, pour se faire passer pour l'utilisateur sans connaître son mot de passe.",
         objective:"Court-circuiter l'authentification : si on possède le jeton de session valide, on EST l'utilisateur, MFA compris (la MFA protège la connexion, pas la session déjà établie).",
+        model:"Entrer dans un club exige de montrer patte blanche à la porte (mot de passe, MFA). Mais une fois dedans, tu portes un bracelet au poignet (le jeton de session) : plus personne ne revérifie ton identité. Le détournement de session, c'est voler ce bracelet. Ça marche parce que <b>le jeton EST l'identité</b> une fois la porte franchie — et la MFA garde la porte, pas la salle.",
         mechanism:`<p>Après connexion, le serveur remet au client un <b>identifiant de session</b> (cookie web, jeton). Quiconque le présente est traité comme l'utilisateur. Plusieurs voies pour s'en emparer :</p>
           <ul>
             <li><b>Vol réseau</b> : capturer le cookie en clair par sniffing/MITM (d'où l'importance de HTTPS + cookie Secure).</li>
@@ -1466,6 +1482,7 @@ const BOOK = {
         attack:"T1499 · T1498.001",
         definition:"Ouvrir un très grand nombre de connexions TCP à moitié (envoyer des SYN sans jamais répondre au SYN/ACK), jusqu'à saturer la table des connexions en attente du serveur.",
         objective:"Rendre un service TCP (web, SSH…) incapable d'accepter de nouvelles connexions légitimes, en épuisant une ressource précise : la file des connexions semi-ouvertes.",
+        model:"Pour ouvrir une connexion TCP, le serveur réserve une place et attend ta confirmation (poignée de main en trois temps). L'inondation SYN, c'est tendre des milliers de mains sans jamais serrer en retour : le serveur garde toutes ces places pour des fantômes, jusqu'à n'avoir plus une chaise pour un vrai client. Ça marche parce qu'on épuise <b>une ressource précise et limitée</b> — la file des connexions semi-ouvertes — pas la bande passante.",
         mechanism:`<p>À chaque SYN reçu, le serveur réserve une entrée dans sa file d'attente (backlog), répond SYN/ACK et attend le ACK final. L'attaquant n'envoie jamais ce ACK — souvent avec une IP source usurpée pour que le SYN/ACK parte dans le vide. Les entrées s'accumulent, la file se remplit, et le serveur rejette les vrais clients.</p>
           <p>La parade historique est élégante : les <b>SYN cookies</b>. Le serveur ne réserve plus de mémoire à la réception du SYN ; il encode l'état dans le numéro de séquence du SYN/ACK. Pas de ACK, pas de ressource consommée.</p>`,
         phases:[
@@ -1503,6 +1520,7 @@ const BOOK = {
         attack:"T1498.001",
         definition:"Envoyer un volume massif de paquets (UDP, ICMP) directement vers la cible pour saturer sa bande passante ou sa capacité de traitement.",
         objective:"La forme la plus brute : noyer le lien ou la pile réseau de la cible sous le nombre. Efficace surtout en version distribuée (DDoS).",
+        model:"La version brute : ouvrir tous les robinets à la fois sur un tuyau trop fin. On déverse plus de paquets que la cible ne peut en avaler, ou que son lien ne peut en transporter. Ça marche surtout à plusieurs (DDoS) : un attaquant seul a rarement un tuyau plus gros que la cible, mais <b>mille machines, si</b>.",
         mechanism:`<p>Contrairement au SYN flood qui vise une ressource précise, le flood direct mise sur le volume. On privilégie des protocoles <b>sans état</b> (UDP, ICMP) : pas de poignée de main, donc facile à générer en masse et à usurper. Le trafic peut venir d'une machine (DoS) ou de milliers (DDoS via botnet). La bande passante de l'attaquant est la limite — d'où le passage à l'amplification pour frapper plus fort (fiche suivante).</p>`,
         phases:[
           "Choisir la cible de labo et un protocole sans état.",
@@ -1538,6 +1556,7 @@ const BOOK = {
         attack:"T1498.002",
         definition:"Envoyer de petites requêtes à IP source usurpée (celle de la victime) vers des serveurs tiers mal configurés (réflecteurs) qui répondent à la victime par des réponses bien plus grosses.",
         objective:"Multiplier la puissance de feu : avec une petite bande passante, l'attaquant déclenche un déluge. C'est ce qui a permis les records mondiaux de DDoS.",
+        model:"Tu veux inonder quelqu'un mais tu n'as qu'un petit tuyau. Astuce : écrire à des services bavards (DNS, NTP ouverts) en signant avec l'adresse de ta victime. Chacun répond par un gros colis… envoyé à la victime. Une petite question déclenche une énorme réponse. Ça marche grâce à deux failles combinées : <b>l'usurpation d'adresse source</b> (UDP ne la vérifie pas) et des serveurs tiers qui répondent beaucoup à peu.",
         mechanism:`<p>Deux ingrédients : la <b>réflexion</b> (usurper l'IP de la victime pour que les réponses lui soient envoyées) et l'<b>amplification</b> (choisir des services dont la réponse est très supérieure à la requête).</p>
           <ul>
             <li><b>DNS</b> : une requête ANY minuscule, une réponse volumineuse.</li>
@@ -1580,6 +1599,7 @@ const BOOK = {
         attack:"T1499 · couche 7",
         definition:"Épuiser les ressources applicatives (threads, connexions, CPU) avec peu de trafic, en exploitant la façon dont le service traite les requêtes, plutôt qu'en saturant la bande passante.",
         objective:"Mettre à genoux un serveur web avec un simple ordinateur portable : ici, l'intelligence remplace le volume.",
+        model:"Au lieu de défoncer la porte, on bloque la file du guichet : on pose des questions si lentes et si coûteuses que l'employé n'a plus de temps pour personne (requêtes lentes, recherches lourdes). Ça marche parce qu'on vise <b>le coût de traitement, pas le volume</b> : une requête bien choisie occupe le serveur mille fois plus qu'un clic normal — un simple portable suffit.",
         mechanism:`<p>Deux approches de couche 7 :</p>
           <ul>
             <li><b>Slowloris</b> : ouvrir de nombreuses connexions HTTP et les garder vivantes en envoyant les en-têtes <b>très lentement</b>, octet par octet, sans jamais finir la requête. Chaque connexion monopolise un thread du serveur ; quand tous sont pris, plus personne ne passe. Très peu de bande passante nécessaire.</li>
@@ -1649,6 +1669,7 @@ const BOOK = {
         attack:"Credential Access · hors ligne",
         definition:"Capturer les données d'authentification WPA2 (le handshake 4-way, ou le PMKID), puis tenter de retrouver la clé du réseau hors ligne par force brute/dictionnaire.",
         objective:"Obtenir la clé Wi-Fi (PSK) d'un réseau pour s'y connecter. Tout le travail de cassage se fait ensuite sur GPU, sans toucher au réseau.",
+        model:"Quand un appareil rejoint un Wi-Fi WPA2, il échange avec la box une poignée de main qui prouve, sans la dire, qu'ils connaissent tous deux la clé. Capturer cette poignée, c'est enregistrer l'énigme ; la casser, c'est essayer hors ligne des millions de mots de passe jusqu'à celui qui la résout. Ça marche parce que la poignée contient de quoi <b>vérifier un candidat sans réseau</b> — tout le travail se fait ensuite sur GPU, invisible.",
         mechanism:`<p>WPA2-PSK dérive une clé de session à partir du mot de passe et d'échanges d'ouverture. Deux façons de récolter de quoi tenter le cassage :</p>
           <ul>
             <li><b>Handshake 4-way</b> : capturer la poignée de main qui a lieu quand un client se connecte. Comme on n'a pas toujours la patience d'attendre, on provoque une reconnexion par une désauthentification (fiche suivante).</li>
@@ -1690,6 +1711,7 @@ const BOOK = {
         attack:"T1498 (DoS) · support de capture",
         definition:"Envoyer de fausses trames de « désauthentification » 802.11 pour éjecter des clients de leur réseau Wi-Fi.",
         objective:"Deux usages : déni de service (empêcher la connexion) et, surtout, forcer un client à se reconnecter pour capturer son handshake WPA2.",
+        model:"Le Wi-Fi accepte un message « tu es déconnecté » que personne ne signe. Envoie-le à la place de la box, et le client tombe — puis se reconnecte aussitôt, rejouant sa poignée de main (que tu captures). Ça marche parce qu'en WPA2 ces trames de gestion 802.11 ne sont <b>pas authentifiées</b> : n'importe qui à portée peut les forger (c'est ce que corrige le 802.11w).",
         mechanism:`<p>Les trames de gestion 802.11 (dont la désauthentification) ne sont <b>pas authentifiées</b> dans WPA2 par défaut : n'importe qui peut en forger une qui prétend venir de l'AP ou du client. Le client, croyant l'ordre légitime, se déconnecte. S'il est configuré pour se reconnecter automatiquement, il refait un handshake — que l'attaquant capture.</p>
           <p>La parade est normée : <b>802.11w</b> (Protected Management Frames, PMF) signe les trames de gestion. Obligatoire dans WPA3, il rend les deauth forgées inopérantes.</p>`,
         phases:[
@@ -1726,6 +1748,7 @@ const BOOK = {
         attack:"T1557.004",
         definition:"Monter un faux point d'accès qui copie le nom (SSID) d'un réseau légitime, pour que des appareils ou des utilisateurs s'y connectent et passent par l'attaquant.",
         objective:"Devenir l'homme du milieu sans toucher au vrai réseau : une fois les victimes connectées au jumeau, l'attaquant intercepte, propose de faux portails (captifs) et récolte identifiants ou données.",
+        model:"Ton téléphone reconnaît un Wi-Fi à son nom (SSID), comme on reconnaît un café à son enseigne. Le jumeau maléfique, c'est ouvrir un faux café à la même enseigne, en plus fort : les appareils s'y connectent, parfois seuls. Ça marche parce que les clients font confiance au <b>nom du réseau, pas à son identité réelle</b>, et se reconnectent volontiers à un SSID déjà connu.",
         mechanism:`<p>Un appareil mémorise les réseaux et tend à se reconnecter au SSID connu le plus fort. L'attaquant diffuse un AP au même SSID, souvent couplé à des deauth pour pousser les clients à quitter le vrai AP et rejoindre le jumeau. Vient ensuite un <b>portail captif</b> piégé (« reconnectez-vous, entrez votre mot de passe »). Combiné au DNS spoofing (Ch. 2), tout le trafic non chiffré est à nu ; le chiffré déclenche, lui, des alertes de certificat.</p>`,
         phases:[
           "Repérer le SSID et les clients du réseau cible (le sien, en test).",
@@ -1761,6 +1784,7 @@ const BOOK = {
         attack:"Credential Access",
         definition:"Exploiter le mécanisme WPS (connexion par code PIN à 8 chiffres) pour retrouver la clé WPA2 sans casser le mot de passe lui-même.",
         objective:"Contourner un mot de passe WPA2 fort en passant par la porte dérobée qu'est WPS : si WPS est actif et vulnérable, la clé tombe quelle que soit sa robustesse.",
+        model:"WPS, c'est le code court à 8 chiffres pour connecter un appareil sans taper la longue clé Wi-Fi. Problème : il se vérifie en deux moitiés, ce qui réduit les essais à quelques milliers au lieu de millions. La porte dérobée est plus fragile que la porte. Ça marche parce qu'un mot de passe WPA2 béton ne sert à rien si <b>une entrée plus faible reste ouverte à côté</b>.",
         mechanism:`<p>WPS devait simplifier la connexion via un PIN à 8 chiffres. Deux failles de conception :</p>
           <ul>
             <li><b>Bruteforce du PIN</b> : le PIN est validé en deux moitiés, et le dernier chiffre est une somme de contrôle. L'espace de recherche s'effondre de 10⁸ à ~11 000 essais — quelques heures (outil Reaver).</li>
@@ -1828,6 +1852,7 @@ const BOOK = {
         attack:"OWASP A03 · CWE-89",
         definition:"Insérer des fragments de requête SQL dans une entrée utilisateur pour détourner la requête que l'application envoie à sa base de données.",
         objective:"Contourner une authentification, lire des données qu'on ne devrait pas voir (comptes, mots de passe hachés), parfois écrire ou exécuter des commandes sur le serveur de base.",
+        model:"Une application construit sa question à la base en collant du texte fixe et ce que tu tapes. Si tu tapes non pas un nom mais un bout de phrase SQL, tu changes le sens de la question — comme ajouter « …ou laisse-moi entrer » à la fin d'une consigne. Ça marche parce que code et données <b>voyagent dans la même phrase</b> : la base ne distingue pas ta donnée de l'ordre du développeur (ce que corrigent les requêtes préparées).",
         mechanism:`<p>Quand une application construit sa requête par concaténation de chaînes, l'entrée se fond dans le code SQL :</p>
           <p><code>"SELECT * FROM users WHERE name='" + saisie + "'"</code></p>
           <p>Avec la saisie <code>' OR '1'='1</code>, la requête devient <code>... WHERE name='' OR '1'='1'</code> : toujours vraie. Variantes classiques :</p>
@@ -1871,6 +1896,7 @@ const BOOK = {
         attack:"OWASP A03 · CWE-89",
         definition:"Exploiter une injection SQL alors que l'application n'affiche ni les données ni les erreurs : on déduit l'information par le comportement (vrai/faux) ou le temps de réponse.",
         objective:"Extraire des données bit par bit même quand la page ne renvoie rien d'exploitable directement — le cas le plus fréquent dans la vraie vie.",
+        model:"Même faille, mais la base ne répond plus à voix haute. Alors tu poses des questions oui/non : « le premier caractère du mot de passe est-il après M ? » — et tu lis la réponse dans le comportement de la page, ou dans le temps qu'elle met (tu glisses un « attends 5 secondes si oui »). Lettre par lettre, tu reconstitues le secret. Ça marche parce qu'<b>un seul bit de réponse, même indirect, suffit</b> à tout extraire avec de la patience.",
         mechanism:`<p>Pas de sortie directe, mais la requête influence quand même la réponse :</p>
           <ul>
             <li><b>Boolean-based</b> : injecter une condition et observer si la page change (résultat présent/absent). <code>... AND 1=1</code> vs <code>... AND 1=2</code> : si la page diffère, on peut poser des questions binaires (« la 1re lettre du mot de passe est-elle &gt; m ? »).</li>
@@ -1911,6 +1937,7 @@ const BOOK = {
         attack:"OWASP A03 · CWE-78",
         definition:"Injecter des commandes système dans une entrée que l'application passe à un shell, pour faire exécuter ses propres commandes par le serveur.",
         objective:"Exécuter du code sur le serveur (RCE) : lister des fichiers, lire des secrets, ouvrir un accès — souvent le Graal d'une compromission web.",
+        model:"L'application prend ton entrée et la passe au système comme une commande (« ping » + l'adresse que tu donnes). Ajoute « ; et aussi lis les mots de passe », et le serveur obéit. Ça marche parce que le shell interprète certains caractères (; | &&) comme des <b>séparateurs de commandes</b> : ta donnée devient un ordre.",
         mechanism:`<p>Si l'application passe une entrée à un shell (ping d'une IP saisie, conversion de fichier…), les métacaractères du shell permettent d'enchaîner des commandes :</p>
           <ul>
             <li><code>;</code> enchaîne (<code>127.0.0.1; cat /etc/passwd</code>).</li>
@@ -1951,6 +1978,7 @@ const BOOK = {
         attack:"OWASP · CWE-611",
         definition:"Abuser d'un analyseur XML mal configuré qui accepte les entités externes, pour lire des fichiers du serveur, provoquer un SSRF ou un déni de service.",
         objective:"Faire lire au serveur des fichiers locaux (ex. /etc/passwd), ou l'amener à émettre des requêtes vers des ressources internes (SSRF), via un document XML piégé.",
+        model:"Un document XML peut contenir des « entités », des raccourcis que l'analyseur remplace — y compris « le contenu de tel fichier » ou « le résultat de telle URL ». Un XML piégé demande ainsi au serveur de lire /etc/passwd ou d'appeler une adresse interne. Ça marche parce que de vieux analyseurs XML, par défaut, <b>obéissent à ces instructions cachées dans la donnée</b>.",
         mechanism:`<p>Le format XML permet de définir des <b>entités</b>, y compris externes, pointant vers une ressource :</p>
           <p><code>&lt;!ENTITY xxe SYSTEM "file:///etc/passwd"&gt;</code></p>
           <p>Si l'analyseur résout les entités externes (comportement dangereux encore présent dans de vieilles configurations), la ressource est insérée dans le document traité, puis souvent renvoyée dans la réponse. Variantes : lecture de fichiers, SSRF (<code>http://interne/</code>), et DoS (entités récursives, « milliard de rires »).</p>`,
@@ -1989,6 +2017,7 @@ const BOOK = {
         attack:"OWASP A03 · CWE-90 / CWE-943",
         definition:"Transposer le principe de l'injection aux annuaires LDAP et aux bases NoSQL (MongoDB…), dont les langages de requête ont leur propre syntaxe à détourner.",
         objective:"Contourner une authentification ou extraire des données quand le stockage n'est pas du SQL — de plus en plus courant avec les bases NoSQL.",
+        model:"Même principe que l'injection SQL, transposé aux annuaires (LDAP) et aux bases NoSQL : on glisse dans le champ non pas une valeur mais un fragment de leur langage de requête (un opérateur « différent de », un joker, un « toujours vrai »). Ça marche parce que là aussi <b>l'entrée non filtrée se mélange à la requête</b> — seule la syntaxe change.",
         mechanism:`<p>Même confusion données/code, autre syntaxe :</p>
           <ul>
             <li><b>LDAP</b> : les filtres utilisent des parenthèses et des opérateurs. Injecter <code>*)(uid=*))(|(uid=*</code> peut transformer un filtre de login en « tout correspond ».</li>
@@ -2056,6 +2085,7 @@ const BOOK = {
         attack:"OWASP A03 · CWE-79",
         definition:"Injecter du code JavaScript dans une page web, qui s'exécutera ensuite dans le navigateur des autres utilisateurs, dans le contexte du site.",
         objective:"Voler des cookies de session (→ détournement de session), capturer des frappes, agir au nom de la victime, afficher un faux formulaire. Le script tourne avec les droits du site dans le navigateur de la cible.",
+        model:"Un site réaffiche ce que les gens écrivent (un commentaire, un pseudo). Si tu écris non pas du texte mais du JavaScript, et que le site le recrache tel quel, ton code s'exécute dans le navigateur des autres visiteurs, avec les droits du site. Ça marche parce que le navigateur ne peut pas deviner que ce bout de page vient d'un visiteur : <b>pour lui, tout ce qui arrive du site est le site</b>.",
         mechanism:`<p>Le site renvoie une entrée utilisateur dans une page sans l'échapper, si bien que le navigateur l'interprète comme du code. Trois types :</p>
           <ul>
             <li><b>Réfléchi (reflected)</b> : la charge est dans la requête (un paramètre d'URL) et renvoyée immédiatement. Nécessite de faire cliquer la victime sur un lien piégé.</li>
@@ -2097,6 +2127,7 @@ const BOOK = {
         attack:"CWE-352",
         definition:"Faire exécuter au navigateur d'une victime déjà authentifiée une action non désirée sur un site, en profitant du fait que le navigateur joint automatiquement ses cookies.",
         objective:"Agir au nom de la victime (changer son mot de passe/e-mail, faire un virement) sans jamais voler ses identifiants : on détourne sa session active.",
+        model:"Ton navigateur joint automatiquement tes cookies à chaque requête vers un site où tu es connecté — pratique, mais aveugle. Une page piégée peut donc, à ton insu, dire « vire 1000 € » à ta banque, et ton navigateur signe avec ta session. Ça marche parce que le site vérifie que la requête vient d'un utilisateur connecté, mais <b>pas qu'il a vraiment voulu l'envoyer</b> (ce que corrige un jeton anti-CSRF).",
         mechanism:`<p>Si une action sensible ne repose que sur le cookie de session (joint automatiquement par le navigateur) et n'exige aucune preuve que la requête vient bien du site, un attaquant peut la déclencher depuis une page tierce : un <code>&lt;img&gt;</code> ou un formulaire auto-soumis vers l'URL d'action. La victime, connectée ailleurs, l'exécute sans le savoir. La parade : un <b>jeton anti-CSRF</b> imprévisible, que seule une vraie page du site connaît, et/ou le cookie <b>SameSite</b>.</p>`,
         phases:[
           "Repérer une action sensible déclenchable par une simple requête (sans jeton).",
@@ -2133,6 +2164,7 @@ const BOOK = {
         attack:"OWASP A10 · CWE-918",
         definition:"Amener le serveur à émettre lui-même des requêtes vers une destination choisie par l'attaquant, souvent des ressources internes inaccessibles de l'extérieur.",
         objective:"Utiliser le serveur comme relais pour atteindre ce qui lui est accessible mais pas à nous : services internes, métadonnées cloud (clés d'accès !), API d'administration.",
+        model:"L'application a le droit d'atteindre des choses que toi, de l'extérieur, tu ne peux pas (services internes, métadonnées cloud). La SSRF, c'est lui demander poliment d'aller les chercher pour toi : tu fournis l'URL, le serveur s'y rend avec ses privilèges et te rapporte le butin. Ça marche parce que le serveur <b>fait confiance à lui-même</b> et au réseau interne : une requête venant de lui franchit des portes fermées à l'extérieur.",
         mechanism:`<p>Dès qu'une fonctionnalité va chercher une URL fournie par l'utilisateur (aperçu de lien, import depuis une URL, webhook), l'attaquant la pointe ailleurs que prévu :</p>
           <ul>
             <li><b>Réseau interne</b> : <code>http://10.0.0.5/admin</code>, atteignable depuis le serveur seulement.</li>
@@ -2174,6 +2206,7 @@ const BOOK = {
         attack:"CWE-22 · CWE-98",
         definition:"Manipuler un chemin de fichier fourni à l'application pour lire des fichiers hors du dossier prévu (traversée / LFI) ou inclure un fichier distant exécutable (RFI).",
         objective:"Lire des fichiers sensibles du serveur (/etc/passwd, configurations, journaux) et, dans le pire cas, obtenir une exécution de code.",
+        model:"Un paramètre dit quel fichier afficher (page=accueil). Si l'app le colle bêtement dans un chemin, tu écris ../../etc/passwd pour remonter l'arborescence et lire ailleurs — ou tu pointes vers un fichier distant à exécuter. Ça marche parce que le chemin est construit à partir de <b>ton entrée, non vérifiée</b> : tu choisis le fichier à la place du développeur.",
         mechanism:`<p>Si l'application construit un chemin à partir d'une entrée (<code>page=accueil</code> → <code>include("pages/accueil")</code>) :</p>
           <ul>
             <li><b>Path traversal</b> : <code>../../../../etc/passwd</code> remonte l'arborescence pour lire hors du dossier.</li>
@@ -2215,6 +2248,7 @@ const BOOK = {
         attack:"OWASP A01 · CWE-639",
         definition:"Accéder à des ressources d'autres utilisateurs en modifiant un identifiant exposé (numéro de facture, id de compte), parce que le serveur ne vérifie pas que l'on a le droit d'y accéder.",
         objective:"Lire ou modifier les données d'autrui en changeant un simple paramètre. C'est le cœur du contrôle d'accès cassé, n°1 de l'OWASP Top 10 2021.",
+        model:"Ta facture est à l'URL /facture?id=1024. Que se passe-t-il si tu mets 1025 ? Si le serveur te la montre sans vérifier qu'elle est à toi, c'est une IDOR : chaque porte d'hôtel s'ouvre avec le numéro écrit dessus. Ça marche parce que l'application vérifie que tu es <b>connecté</b>, mais oublie de vérifier que la ressource <b>t'appartient</b>.",
         mechanism:`<p>L'application expose un identifiant d'objet (<code>/facture?id=1004</code>) et se contente de le servir, sans vérifier que l'objet appartient bien à l'utilisateur connecté. En incrémentant/modifiant l'id (<code>id=1005</code>), on accède à la ressource d'un autre. Plus largement, le <b>contrôle d'accès cassé</b> couvre aussi l'accès à des fonctions d'administration par simple connaissance de l'URL (forced browsing), ou l'élévation de rôle.</p>`,
         phases:[
           "Repérer un identifiant d'objet dans une URL, un paramètre, un corps JSON.",
@@ -2251,6 +2285,7 @@ const BOOK = {
         attack:"CWE-1021",
         definition:"Superposer de façon invisible le site cible au-dessus d'une page piégée, pour que la victime, croyant cliquer sur un élément anodin, clique en réalité sur une action du vrai site.",
         objective:"Faire réaliser à la victime une action sur un site où elle est connectée (valider un paiement, changer un réglage, aimer/suivre) sans qu'elle s'en rende compte.",
+        model:"On superpose, invisible, le vrai site au-dessus d'une page appât. Tu crois cliquer sur « Jouer », mais sous ton curseur se cache le bouton « Supprimer mon compte » du vrai site, où tu es connecté. Ça marche parce que le navigateur empile des cadres transparents et que <b>ton clic va à la couche du dessus, que tu ne vois pas</b> (ce que bloquent X-Frame-Options / CSP frame-ancestors).",
         mechanism:`<p>L'attaquant charge le site cible dans une <code>&lt;iframe&gt;</code> transparente (opacité 0) positionnée au-dessus d'un leurre (« Cliquez pour gagner »). Le clic de la victime traverse vers le bouton réel du site cible, en dessous. La parade est côté serveur : interdire d'être mis en iframe, via l'en-tête <code>X-Frame-Options: DENY</code> ou la directive CSP <code>frame-ancestors</code>.</p>`,
         phases:[
           "Vérifier que le site cible peut être chargé en iframe (pas de protection).",
@@ -2286,6 +2321,7 @@ const BOOK = {
         attack:"CWE-942",
         definition:"Exploiter une politique de partage de ressources entre origines (CORS) trop permissive pour lire, depuis un site attaquant, des données d'un autre site au nom de la victime.",
         objective:"Contourner la barrière de la « same-origin policy » : si un site autorise n'importe quelle origine à lire ses réponses authentifiées, un site tiers peut siphonner les données de la victime connectée.",
+        model:"Par défaut, un navigateur interdit au site A de lire les réponses du site B (same-origin policy) — c'est ce qui empêche un site pirate de lire ta boîte mail. CORS ouvre cette porte à des partenaires de confiance ; mal réglée (« j'autorise n'importe quelle origine, cookies compris »), elle laisse n'importe quel site pirate lire tes données au nom de ta session. Ça marche parce que le serveur <b>déclare lui-même à qui il fait confiance</b> : s'il dit « tout le monde », la barrière tombe.",
         mechanism:`<p>Par défaut, le navigateur empêche un site A de lire les réponses d'un site B (same-origin policy). CORS permet d'ouvrir des exceptions via des en-têtes. La faute classique : renvoyer <code>Access-Control-Allow-Origin</code> qui <b>reflète n'importe quelle origine</b> ET <code>Access-Control-Allow-Credentials: true</code>. Un site attaquant peut alors faire une requête authentifiée vers B et en lire la réponse — fuite de données.</p>`,
         phases:[
           "Tester la réponse CORS du site avec une origine arbitraire.",
@@ -2321,6 +2357,7 @@ const BOOK = {
         attack:"CWE-1321 · JavaScript",
         definition:"En JavaScript, injecter des propriétés dans le prototype global des objets (Object.prototype) via une entrée mal fusionnée, pour altérer le comportement de l'application — jusqu'au déni de service ou à l'exécution de code.",
         objective:"Corrompre des objets que l'application croit sûrs, pour contourner des contrôles, déclencher un XSS, un DoS, voire une RCE côté serveur (Node.js) selon les gadgets présents.",
+        model:"En JavaScript, tous les objets héritent d'un même moule commun (Object.prototype). Si une fusion de données mal faite te laisse écrire dans ce moule, tu modifies le comportement par défaut de <b>tous</b> les objets de l'appli d'un coup. Ça marche parce qu'une propriété comme __proto__ remonte jusqu'au moule partagé : une donnée anodine contamine tout le programme, ouvrant la voie à un contournement, un DoS, voire une RCE.",
         mechanism:`<p>En JS, tous les objets héritent de <code>Object.prototype</code>. Si du code fusionne récursivement une entrée utilisateur dans un objet sans filtrer les clés spéciales, un attaquant envoie une clé <code>__proto__</code> (ou <code>constructor.prototype</code>) pour écrire sur CE prototype partagé. Toutes les instances d'objet héritent alors de la propriété injectée. L'impact dépend des « gadgets » : code qui lit ensuite cette propriété polluée et en fait quelque chose de dangereux (commande, template, contrôle de sécurité).</p>`,
         phases:[
           "Repérer une fusion/copie profonde d'entrée (merge, extend, query parser).",
@@ -2383,6 +2420,7 @@ const BOOK = {
         attack:"CWE-444",
         definition:"Exploiter le désaccord entre deux serveurs d'une chaîne (front-end et back-end) sur la délimitation des requêtes HTTP, pour « faufiler » une requête cachée dans une autre.",
         objective:"Empoisonner la file de requêtes du back-end : capturer des requêtes d'autres utilisateurs, contourner des contrôles du front-end, ou empoisonner le cache — l'une des classes de failles web les plus puissantes.",
+        model:"Deux serveurs en file (le frontal, puis le back-end) doivent s'accorder sur « où finit une requête et où commence la suivante ». S'ils comptent différemment (l'un lit la longueur, l'autre le découpage), tu glisses une requête cachée dans la tienne : le back-end la recolle à celle du client suivant. Ça marche parce que tu exploites un <b>désaccord d'interprétation entre deux machines</b>, pas un bug de l'une d'elles.",
         mechanism:`<p>Quand deux serveurs se repassent des requêtes sur une même connexion, ils doivent s'accorder sur <b>où finit chaque requête</b>. Deux en-têtes peuvent l'indiquer : <code>Content-Length</code> (CL) et <code>Transfer-Encoding: chunked</code> (TE). Si le front-end et le back-end les traitent différemment, l'attaquant forge une requête où une partie est vue comme la fin par l'un et comme le début d'une nouvelle requête par l'autre :</p>
           <ul>
             <li><b>CL.TE</b> : le front-end suit Content-Length, le back-end suit Transfer-Encoding.</li>
@@ -2424,6 +2462,7 @@ const BOOK = {
         attack:"CWE-444 · caches",
         definition:"Manipuler ce qu'un cache web (CDN, proxy) enregistre : soit y faire stocker une réponse malveillante servie à tous (poisoning), soit l'amener à mettre en cache une page privée récupérable par l'attaquant (deception).",
         objective:"Poisoning : diffuser un contenu piégé (XSS, redirection) à grande échelle via le cache partagé. Deception : capturer les données privées d'autres utilisateurs stockées à tort dans le cache.",
+        model:"Un cache sert à tous la même copie d'une page pour aller plus vite. L'empoisonnement, c'est lui faire stocker une version piégée (via un en-tête que le cache ignore mais que le serveur utilise) : tous les visiteurs suivants reçoivent ton poison. Ça marche parce que le cache décide quoi garder sur une « clé » incomplète : <b>deux requêtes qu'il croit identiques ne le sont pas</b>.",
         mechanism:`<p>Un cache sert une réponse enregistrée à toute requête jugée « identique ». La clé de cache ignore souvent certains en-têtes :</p>
           <ul>
             <li><b>Cache poisoning</b> : trouver une entrée non prise dans la clé de cache mais reflétée dans la réponse (un en-tête non clé). On empoisonne l'entrée du cache ; les visiteurs suivants reçoivent la version piégée.</li>
@@ -2463,6 +2502,7 @@ const BOOK = {
         attack:"OWASP API Top 10 2023",
         definition:"Exploiter les faiblesses propres aux API (REST, GraphQL) : autorisation au niveau objet ou fonction mal vérifiée, affectation de masse, consommation non limitée.",
         objective:"Les API exposent directement la logique métier et les données ; une autorisation défaillante y donne un accès large. BOLA (l'IDOR des API) est le risque n°1 du Top 10 API.",
+        model:"Une API, c'est le guichet direct vers la logique et les données de l'appli, sans l'habillage du site web. Si le guichet vérifie mal « as-tu le droit d'accéder à CET objet ? », tu demandes simplement l'objet du voisin (commande 1025 au lieu de 1024) et on te le donne. Ça marche parce que les API exposent crûment les identifiants d'objets et que <b>l'autorisation par objet est souvent la vérification oubliée</b> (BOLA).",
         mechanism:`<p>Les risques majeurs du Top 10 API 2023 :</p>
           <ul>
             <li><b>API1 BOLA</b> (Broken Object Level Authorization) : l'IDOR appliqué aux API — changer un id d'objet pour accéder à celui d'autrui.</li>
@@ -2505,6 +2545,7 @@ const BOOK = {
         attack:"Reconnaissance → contrôle",
         definition:"Prendre le contrôle d'un sous-domaine d'une organisation parce qu'il pointe (CNAME) vers un service externe qui a été désactivé et peut être ré-enregistré par l'attaquant.",
         objective:"Héberger du contenu sous un sous-domaine légitime de la cible (phishing très crédible, vol de cookies du domaine, contournement de confiance), sans toucher à son infrastructure.",
+        model:"promo.cible.com pointe (CNAME) vers un service externe résilié sans retirer le pointeur : il reste une flèche qui désigne une maison vide. Tu ré-enregistres la maison chez l'hébergeur, et tu habites désormais un sous-domaine officiel de la cible. Ça marche parce que le pointeur DNS <b>survit au service qu'il désignait</b> : la confiance dans le nom reste, le contenu devient le tien.",
         mechanism:`<p>Une organisation crée <code>promo.cible.com</code> pointant par CNAME vers un hébergement tiers (pages statiques, SaaS). Plus tard, le service est résilié, mais l'enregistrement DNS <b>reste</b> (enregistrement « pendant »). L'attaquant recrée un compte sur ce service tiers et réclame le nom laissé libre : désormais, <code>promo.cible.com</code> sert <i>son</i> contenu. Hérité du Ch. 1, c'est l'aboutissement d'une énumération DNS révélant des CNAME orphelins.</p>`,
         phases:[
           "Énumérer les sous-domaines de la cible (→ Ch. 1).",
@@ -2567,6 +2608,7 @@ const BOOK = {
         attack:"T1110.001 / .002",
         definition:"Tester systématiquement des mots de passe contre une authentification : soit toutes les combinaisons (force brute pure), soit une liste de candidats probables (dictionnaire).",
         objective:"Deviner un mot de passe valide. En ligne, c'est lent et risqué ; l'intérêt vient surtout des dictionnaires ciblés et de la réutilisation de mots de passe.",
+        model:"Essayer toutes les clés d'un trousseau devant une serrure : la force brute teste tout, le dictionnaire teste d'abord les clés probables (mots de passe courants, fuites). En ligne c'est lent et bruyant (le verrou te bloque). Ça marche surtout parce que <b>les humains choisissent des mots de passe prévisibles</b> et les réutilisent : une bonne liste bat la force brute pure.",
         mechanism:`<p>Deux approches, souvent combinées :</p>
           <ul>
             <li><b>Force brute pure</b> : parcourir l'espace des possibles (aaaa, aaab…). Explose avec la longueur : impraticable en ligne au-delà de quelques caractères.</li>
@@ -2608,6 +2650,7 @@ const BOOK = {
         attack:"T1110.003 / .004",
         definition:"Deux techniques furtives : le spraying teste UN mot de passe courant contre BEAUCOUP de comptes ; le stuffing rejoue des couples identifiant/mot de passe issus de fuites.",
         objective:"Contourner le verrouillage (qui compte les échecs par compte) et exploiter la réutilisation massive des mots de passe entre services.",
+        model:"Le verrouillage compte les échecs par compte : trois erreurs et on bloque. Le spraying contourne ça en essayant UN mot de passe courant (Été2024!) sur MILLE comptes — un seul essai chacun, aucun verrou. Le stuffing rejoue des couples identifiant/mot de passe déjà fuités ailleurs. Ça marche parce que la défense raisonne <b>par compte</b> quand l'attaque raisonne à l'échelle de toute l'organisation — et parce que les gens réutilisent leurs mots de passe.",
         mechanism:`<p>Le verrouillage de compte punit « beaucoup d'essais sur UN compte ». Ces deux techniques le contournent :</p>
           <ul>
             <li><b>Password spraying</b> : un seul mot de passe très probable (Printemps2026!, Welcome1) testé sur des centaines de comptes, lentement. Chaque compte ne voit qu'un ou deux échecs : sous le seuil de verrouillage.</li>
@@ -2648,6 +2691,7 @@ const BOOK = {
         attack:"T1110.002",
         definition:"Retrouver des mots de passe en clair à partir de leurs empreintes (hash) capturées, en calculant des milliards de candidats sur sa propre machine — typiquement sur GPU.",
         objective:"Transformer des hash volés (base SQLi, /etc/shadow, SAM, NTLMv2 de Responder) en mots de passe utilisables. Silencieux : aucune interaction avec la cible.",
+        model:"Tu as volé les empreintes (hash) des mots de passe, pas les mots de passe. Hors ligne, sur ta machine, tu calcules l'empreinte de milliards de candidats et tu compares : quand ça colle, tu as trouvé. Aucune limite d'essais, aucun verrou, aucune alerte. Ça marche parce qu'un hash <b>se vérifie sans la cible</b> — et sa résistance dépend entièrement de l'algorithme (rapide = cassable, lent et salé = coûteux).",
         mechanism:`<p>Un hash est une empreinte à sens unique : on ne « décode » pas, on <b>devine puis on recompare</b>. On calcule le hash de chaque candidat et on compare à la cible. Trois leviers :</p>
           <ul>
             <li><b>Wordlist + règles</b> : rockyou muté par des règles (best64) — l'approche la plus rentable.</li>
@@ -2690,6 +2734,7 @@ const BOOK = {
         attack:"Credential Access",
         definition:"Franchir une authentification multifacteur sans en posséder le second facteur : lassitude de la victime (MFA fatigue), vol de session, ou interception en temps réel.",
         objective:"Neutraliser le filet de sécurité qu'est la MFA, une fois le mot de passe obtenu — car toute MFA n'est pas égale.",
+        model:"La MFA ajoute un second verrou après le mot de passe. On ne le crochète pas : on le contourne. Soit on noie la victime de notifications jusqu'au « oui » d'épuisement, soit on vole la session déjà ouverte (le bracelet après la porte), soit on relaie le code en temps réel via un faux site. Ça marche parce que toute MFA n'est pas égale : <b>celle qui demande une approbation humaine reste trompable</b>, là où une clé FIDO2 liée au site ne l'est pas.",
         mechanism:`<p>Plusieurs voies, de la plus simple à la plus technique :</p>
           <ul>
             <li><b>MFA fatigue (push bombing)</b> : avec le mot de passe, l'attaquant déclenche des dizaines de notifications push jusqu'à ce que la victime, excédée, approuve.</li>
@@ -2760,6 +2805,7 @@ const BOOK = {
         attack:"T1558.003",
         definition:"Demander, avec un simple compte de domaine, des tickets de service (TGS) pour des comptes de service, puis casser hors ligne la partie chiffrée pour retrouver leur mot de passe.",
         objective:"Obtenir les mots de passe de comptes de service (souvent privilégiés et à mots de passe anciens), à partir d'un accès utilisateur de base — un grand classique du pentest interne.",
+        model:"Dans un domaine Windows, n'importe quel utilisateur peut réclamer un « ticket » pour un service, et ce ticket est chiffré avec le mot de passe du compte de service. Tu demandes le ticket, tu repars avec, et tu casses ce chiffrement hors ligne, tranquillement. Ça marche parce que le droit de <b>demander</b> un ticket n'exige qu'un compte de base, et que les comptes de service ont souvent de vieux mots de passe faibles.",
         mechanism:`<p>N'importe quel utilisateur authentifié peut demander au KDC un TGS pour n'importe quel SPN. Ce TGS contient une portion chiffrée avec le <b>hash du mot de passe du compte de service</b>. Historiquement, le chiffrement par défaut était <b>RC4 (etype 23)</b>, cassable hors ligne. L'attaquant demande les TGS des comptes de service, extrait les hash et les casse (hashcat) — <b>sans jamais toucher au compte visé</b>, puisque tout le cassage est hors ligne.</p>`,
         phases:[
           "Disposer d'un compte de domaine quelconque (même non privilégié).",
@@ -2795,6 +2841,7 @@ const BOOK = {
         attack:"T1558.004",
         definition:"Récupérer, sans même un compte valide, la réponse d'authentification (AS-REP) des comptes dont la pré-authentification Kerberos est désactivée, puis la casser hors ligne.",
         objective:"Obtenir des mots de passe de comptes mal configurés (pré-auth désactivée) — parfois sans aucune authentification préalable, juste en connaissant des noms d'utilisateur.",
+        model:"Normalement, pour parler à Kerberos il faut d'abord prouver qu'on connaît son mot de passe (pré-authentification). Pour les comptes où cette étape a été désactivée, le serveur envoie directement une réponse chiffrée avec leur mot de passe — à quiconque la demande. Tu la récupères et tu la casses hors ligne. Ça marche parce qu'une case mal cochée <b>supprime la preuve d'identité</b> et offre l'énigme à craquer, parfois sans aucun compte.",
         mechanism:`<p>Normalement, Kerberos exige une <b>pré-authentification</b> : le client prouve qu'il connaît le mot de passe avant que le KDC ne réponde. Si un compte a cette pré-auth <b>désactivée</b> (option héritée), n'importe qui peut demander une AS-REP pour lui. Cette AS-REP contient une portion chiffrée avec le hash du mot de passe — donc cassable hors ligne, exactement comme le Kerberoasting, mais sans avoir besoin d'un compte.</p>`,
         phases:[
           "Obtenir une liste de noms d'utilisateur (reconnaissance).",
@@ -2830,6 +2877,7 @@ const BOOK = {
         attack:"T1550.002 / .003",
         definition:"S'authentifier en réutilisant directement un secret volé — l'empreinte NTLM (Pass-the-Hash) ou un ticket Kerberos (Pass-the-Ticket) — sans jamais connaître le mot de passe en clair.",
         objective:"Se déplacer latéralement dans le domaine avec des identifiants récoltés, sans avoir à les casser : le hash ou le ticket suffit à prouver l'identité.",
+        model:"Pour prouver qui tu es, Windows ne renvoie pas toujours le mot de passe, mais son empreinte (hash) ou un ticket. Or ces secrets suffisent à eux seuls à s'authentifier : pas besoin de les « casser », tu les présentes tels quels. Pass-the-Hash rejoue l'empreinte, Pass-the-Ticket rejoue le ticket. Ça marche parce que le protocole <b>accepte le secret dérivé comme preuve</b> : le voler équivaut à connaître le mot de passe.",
         mechanism:`<p>NTLM et Kerberos n'exigent pas le mot de passe en clair, mais un dérivé :</p>
           <ul>
             <li><b>Pass-the-Hash</b> : l'authentification NTLM utilise le hash NT. Qui possède le hash (dumpé depuis LSASS/SAM, → T1003) peut s'authentifier sans le mot de passe. Variante « overpass-the-hash » : échanger le hash contre un vrai TGT Kerberos.</li>
@@ -2870,6 +2918,7 @@ const BOOK = {
         attack:"T1003.006 / T1003.003",
         definition:"Récupérer tous les secrets du domaine : soit en demandant une réplication au contrôleur de domaine comme s'il était un autre DC (DCSync), soit en extrayant la base NTDS.dit.",
         objective:"Obtenir les empreintes de TOUS les comptes, dont celle du compte KRBTGT — la clé qui permet de forger des tickets (Golden Ticket). C'est la domination complète du domaine.",
+        model:"Les contrôleurs de domaine se recopient entre eux la base des comptes pour rester synchrones. DCSync, c'est se faire passer pour l'un d'eux et dire « réplique-moi les secrets » — le vrai DC obéit et t'envoie les empreintes de tous les comptes, dont KRBTGT. Ça marche parce que la réplication est une fonction <b>légitime</b> réservée à des comptes privilégiés : qui l'obtient obtient les clés du royaume.",
         mechanism:`<p>Deux chemins vers le trésor :</p>
           <ul>
             <li><b>DCSync (T1003.006)</b> : avec des droits de réplication (délégués à tort, ou obtenus en devenant admin de domaine), un attaquant demande au DC de « répliquer » les secrets d'un compte, via le protocole prévu entre contrôleurs. Le DC les livre — sans accès physique à la base.</li>
@@ -2910,6 +2959,7 @@ const BOOK = {
         attack:"T1558.001 / .002",
         definition:"Forger de faux tickets Kerberos valides : un Golden Ticket (TGT forgé avec le hash de KRBTGT) donne accès à tout le domaine ; un Silver Ticket (TGS forgé avec le hash d'un compte de service) donne accès à un service précis.",
         objective:"Persistance et domination : avec le hash de KRBTGT, l'attaquant fabrique des tickets pour n'importe quel compte, à volonté — une porte dérobée qui survit aux changements de mots de passe des utilisateurs.",
+        model:"Kerberos fait confiance aux tickets chiffrés avec certaines clés maîtresses. Avec l'empreinte de KRBTGT (clé maîtresse du domaine), tu forges toi-même des tickets valides pour n'importe qui — un « Golden Ticket » ; avec celle d'un service, un accès à ce service seul (« Silver »). Ça marche parce que le système <b>vérifie la signature du ticket, pas sa provenance</b> : qui détient la clé fabrique des laissez-passer à volonté, même après un changement de mot de passe.",
         mechanism:`<p>Kerberos fait confiance à ce qui est chiffré avec les bonnes clés :</p>
           <ul>
             <li><b>Golden Ticket</b> : qui possède le hash de <b>KRBTGT</b> peut forger un TGT pour n'importe quel utilisateur (y compris un admin de domaine inexistant), avec la durée qu'il veut. Le KDC l'accepte, car il est signé avec SA propre clé.</li>
@@ -2977,6 +3027,7 @@ const BOOK = {
         attack:"T1548.001",
         definition:"Exploiter des exécutables portant le bit SUID (ou SGID), qui s'exécutent avec les droits de leur propriétaire (souvent root), pour obtenir ces droits.",
         objective:"Passer de simple utilisateur à root en détournant un programme SUID dont les fonctionnalités permettent de lancer un shell ou de lire/écrire des fichiers protégés.",
+        model:"Certains programmes portent un bracelet spécial (SUID) qui les fait tourner avec les droits de leur propriétaire — souvent root — même lancés par un simple utilisateur. Si un tel programme sait, par un détour, lancer un shell ou lire un fichier, tu hérites de ces droits. Ça marche parce que le bracelet élève <b>le programme, sans se soucier de ce que l'utilisateur lui fait faire</b> ensuite (voir GTFOBins).",
         mechanism:`<p>Le bit SUID fait tourner un programme avec les privilèges de son <b>propriétaire</b>, pas de celui qui le lance. C'est utile pour certains outils (passwd modifie /etc/shadow). Le danger : si un binaire SUID root offre un moyen d'exécuter des commandes (un éditeur, find, un interpréteur), l'utilisateur hérite de root. Le site <b>GTFOBins</b> recense, pour chaque binaire courant, comment en abuser quand il est SUID. On cherche donc d'abord les binaires SUID inhabituels.</p>`,
         phases:[
           "Lister les binaires SUID/SGID de la machine.",
@@ -3013,6 +3064,7 @@ const BOOK = {
         attack:"T1548.003",
         definition:"Exploiter des règles sudo trop permissives : un utilisateur autorisé à lancer certaines commandes en root peut souvent s'en servir pour obtenir un shell root complet.",
         objective:"Transformer une permission sudo ciblée (« tu peux lancer ce programme en root ») en contrôle total, car beaucoup de programmes permettent d'exécuter d'autres commandes.",
+        model:"sudo t'autorise à lancer telle commande en root — « juste celle-là ». Mais beaucoup de commandes savent, au passage, en exécuter d'autres (ouvrir un éditeur, un shell, lire un fichier). La permission ciblée devient alors un passe-partout. Ça marche parce qu'on a accordé un <b>outil, pas une action</b> : si l'outil peut faire plus, l'utilisateur aussi.",
         mechanism:`<p>sudo délègue des droits root pour certaines commandes. Le piège : si la commande autorisée peut <b>exécuter autre chose</b> (un éditeur qui lance un shell, un interpréteur, less/vi, un script modifiable), l'utilisateur obtient root. On liste ses droits avec <code>sudo -l</code>, puis on cherche la technique dans GTFOBins. Les mauvaises configurations classiques : <code>NOPASSWD</code> sur un binaire dangereux, ou l'usage de jokers (<code>*</code>) mal maîtrisés.</p>`,
         phases:[
           "Lister ses droits sudo (sudo -l).",
@@ -3048,6 +3100,7 @@ const BOOK = {
         attack:"T1053 · T1548 · Privilege Escalation",
         definition:"Trois voies d'élévation par mauvaise configuration : détourner une tâche cron root, abuser d'un PATH relatif dans un programme privilégié, ou exploiter des capabilities trop larges accordées à un binaire.",
         objective:"Obtenir root sans exploit noyau, en profitant d'automatismes et de permissions mal pensés — très fréquent en conditions réelles.",
+        model:"Trois automatismes trop confiants : une tâche planifiée root qui lance un script que tu peux modifier ; un programme privilégié qui appelle « grep » sans chemin complet, te laissant placer ton faux grep devant ; une capability trop large donnée à un binaire. À chaque fois, tu glisses ton code dans un mécanisme qui tourne en root. Ça marche parce que la machine <b>exécute automatiquement, avec des privilèges, quelque chose que tu contrôles</b>.",
         mechanism:`<p>Trois mécanismes distincts :</p>
           <ul>
             <li><b>Cron</b> : une tâche planifiée tournant en root qui exécute un script <b>modifiable</b> par l'utilisateur, ou situé dans un dossier en écriture, permet d'y glisser ses commandes. L'outil <b>pspy</b> révèle les tâches sans accès root.</li>
@@ -3089,6 +3142,7 @@ const BOOK = {
         attack:"Privilege Escalation",
         definition:"Exploiter une vulnérabilité du noyau Linux (ou d'un pilote) pour obtenir root depuis un compte non privilégié, quand les mauvaises configurations ne suffisent pas.",
         objective:"Dernier recours quand la machine est bien configurée : une faille du noyau donne root directement. En pratique, on utilise surtout des N-day (failles connues, non corrigées) plutôt que des 0-day.",
+        model:"Quand la configuration est béton, il reste le plancher lui-même : le noyau. Une faille dans ce code qui a tous les pouvoirs donne root directement, sans ruse de configuration. En pratique on utilise des failles connues mais non corrigées (N-day), pas des 0-day. Ça marche parce que le noyau est le <b>dernier arbitre des privilèges</b> : le corrompre, c'est tout contrôler — d'où l'importance des mises à jour.",
         mechanism:`<p>Le noyau tourne en mode privilégié ; une faille mémoire exploitable (race condition, écriture hors limites) peut permettre à un processus utilisateur d'obtenir root. Exemples marquants (N-day — à exploiter uniquement sur une VM volontairement vulnérable) :</p>
           <ul>
             <li><b>Dirty COW (CVE-2016-5195)</b> : race sur le copy-on-write de la mémoire.</li>
@@ -3158,6 +3212,7 @@ const BOOK = {
         attack:"CWE-121 · CWE-787",
         definition:"Écrire au-delà d'un tampon alloué sur la pile, jusqu'à écraser l'adresse de retour de la fonction, pour détourner l'exécution vers du code choisi par l'attaquant.",
         objective:"Prendre le contrôle du flux d'exécution d'un programme (puis, souvent, obtenir un shell), en exploitant l'absence de vérification de taille sur une entrée.",
+        model:"Un programme réserve une boîte de taille fixe sur la pile pour ranger ton entrée. Si tu en mets trop sans qu'il vérifie, ça déborde sur ce qui est rangé juste à côté — notamment l'adresse où la fonction doit « revenir ». Réécris cette adresse, et tu choisis où le programme saute. Ça marche parce que, sans garde-fou, <b>données et contrôle d'exécution cohabitent sur la même pile</b> (ce que limitent canari, DEP et ASLR).",
         mechanism:`<p>À chaque appel de fonction, la pile stocke les variables locales et, plus haut, l'<b>adresse de retour</b> (où reprendre après la fonction). Si un tampon local reçoit plus que sa taille (ex. <code>strcpy</code> sans limite), l'excédent écrase ce qui suit, jusqu'à l'adresse de retour. En la remplaçant par une adresse choisie, l'attaquant redirige l'exécution. Face aux protections modernes, on n'injecte plus de code exécutable (NX l'interdit) : on fait du <b>ROP</b> (Return-Oriented Programming), en réutilisant des morceaux de code existant.</p>
           <p>Les protections, et ce qu'elles imposent :</p>
           <ul>
@@ -3200,6 +3255,7 @@ const BOOK = {
         attack:"CWE-122 · CWE-416",
         definition:"Corrompre la mémoire allouée dynamiquement (le tas) : soit en débordant un bloc (heap overflow), soit en réutilisant un pointeur vers une zone déjà libérée (use-after-free).",
         objective:"Détourner l'exécution ou corrompre des données via le tas, là où vit l'essentiel des objets d'un programme moderne (navigateurs, interpréteurs). Les UAF sont une cause majeure de failles critiques.",
+        model:"Le tas, c'est l'entrepôt où le programme alloue et libère des cases à la volée. Un use-after-free, c'est continuer à utiliser une case déjà rendue : si l'attaquant la reprend entre-temps pour y mettre ses données, le programme suit un pointeur vers du contenu piégé. Ça marche parce que libérer une case <b>n'efface pas le pointeur qui la désigne</b> : le programme croit parler à un objet mort que tu as remplacé.",
         mechanism:`<p>Le tas gère des blocs alloués/libérés dynamiquement (malloc/free). Deux classes :</p>
           <ul>
             <li><b>Heap overflow</b> : déborder un bloc écrase le bloc voisin ou les <b>métadonnées</b> de l'allocateur, qu'on détourne pour obtenir une écriture arbitraire.</li>
@@ -3240,6 +3296,7 @@ const BOOK = {
         attack:"CWE-190 · CWE-134",
         definition:"Deux classes souvent sous-estimées : le dépassement d'entier (un calcul produit une valeur aberrante, typiquement une taille), et la chaîne de format (une entrée utilisée comme format de printf permet lecture/écriture mémoire).",
         objective:"Le dépassement d'entier mène souvent à un débordement de tampon (mauvaise taille allouée) ; la chaîne de format donne une primitive de lecture et parfois d'écriture mémoire directe.",
+        model:"Deux pièges discrets. Le dépassement d'entier : un compteur trop petit « fait le tour » (255+1 = 0) et une taille calculée devient absurde, menant à un débordement. La chaîne de format : une entrée utilisée directement comme patron de printf (« %x %n ») laisse lire, voire écrire, la mémoire. Ça marche parce qu'un nombre a des <b>limites qu'on oublie</b>, et qu'un printf <b>obéit aux instructions trouvées dans son format</b> — même venues de l'utilisateur.",
         mechanism:`<p>Deux mécanismes distincts :</p>
           <ul>
             <li><b>Integer overflow</b> : un entier dépasse sa capacité et 'repart' (ex. une taille calculée devient minuscule ou négative). Si cette valeur sert à allouer/copier, on obtient un sous-dimensionnement puis un débordement. Cause fréquente, en amont d'un overflow mémoire.</li>
@@ -3279,6 +3336,7 @@ const BOOK = {
         attack:"OWASP A08 · CWE-502",
         definition:"Exploiter la reconstruction d'objets à partir de données sérialisées non fiables, pour instancier des objets inattendus et déclencher du code (jusqu'à l'exécution à distance).",
         objective:"Transformer une donnée fournie par l'utilisateur (un objet sérialisé) en exécution de code côté serveur, en abusant des 'gadgets' présents dans l'application et ses bibliothèques.",
+        model:"Sérialiser, c'est aplatir un objet en octets pour le stocker ou le transmettre ; désérialiser, c'est le reconstruire. Reconstruire un objet à partir de données fournies par l'attaquant, c'est l'amener à fabriquer des objets inattendus qui, en s'assemblant (gadgets), déclenchent du code. Ça marche parce que désérialiser une donnée hostile revient à <b>exécuter en partie des instructions de l'attaquant</b>, sous couvert de « reconstruire un objet ».",
         mechanism:`<p>Beaucoup de langages savent transformer un objet en flux d'octets (sérialisation) puis le reconstruire (désérialisation). Si on désérialise une entrée non fiable, un attaquant fournit un objet forgé. Selon le langage (Java, PHP via <code>unserialize</code>, Python <code>pickle</code>, .NET), la reconstruction peut déclencher des méthodes 'magiques' ; en enchaînant des classes présentes (<b>gadget chain</b>, ex. via ysoserial), on arrive à l'exécution de commandes. C'est le pont entre une donnée web et la corruption/exécution côté serveur.</p>`,
         phases:[
           "Repérer un point qui désérialise une entrée (cookie, paramètre, API).",
@@ -3343,6 +3401,7 @@ const BOOK = {
         attack:"T1486 · T1485",
         definition:"Ransomware : chiffrer les données de la victime et exiger une rançon pour la clé. Wiper : détruire les données de façon irréversible (parfois déguisé en ransomware).",
         objective:"Ransomware : extorsion financière, souvent double (chiffrement + menace de divulgation des données exfiltrées). Wiper : sabotage pur, fréquent dans les conflits.",
+        model:"Le ransomware change toutes les serrures de la maison et te vend la clé ; le wiper brûle la maison en faisant croire qu'il te vendra la clé. L'un veut de l'argent (souvent doublé d'une menace de divulgation), l'autre veut détruire. Ça marche parce que le chiffrement fort est <b>irréversible sans la clé</b> : la même mathématique qui protège tes données les prend en otage quand c'est l'attaquant qui tient la clé — d'où la valeur vitale des sauvegardes hors ligne.",
         mechanism:`<p>Un ransomware moderne ne fait pas que chiffrer : il suit une chaîne complète (accès initial → reconnaissance → vol d'identifiants → propagation → exfiltration → chiffrement). Le chiffrement combine généralement une clé symétrique rapide (AES) pour les fichiers et une clé asymétrique (RSA) pour protéger la clé AES — seul l'attaquant peut déchiffrer. La <b>double extorsion</b> ajoute l'exfiltration préalable : « payez, ou on publie ». Le <b>wiper</b> utilise les mêmes apparences mais sans clé récupérable : la destruction est le but (ex. corruption du MBR, surécriture).</p>`,
         phases:[
           "Accès initial (phishing, service exposé, identifiants).",
@@ -3379,6 +3438,7 @@ const BOOK = {
         attack:"T1014 · T1542.003",
         definition:"Logiciels malveillants conçus pour se dissimuler en profondeur dans le système (rootkit) ou avant même son démarrage (bootkit), afin d'assurer une présence furtive et persistante.",
         objective:"Rester invisible et persistant : masquer processus, fichiers et connexions aux outils de l'utilisateur et de l'OS, et survivre aux redémarrages — voire aux réinstallations.",
+        model:"Un rootkit se glisse sous le plancher du système et intercepte les questions de l'utilisateur (« quels fichiers ? quels processus ? ») pour effacer ses propres traces des réponses ; le bootkit, lui, s'installe avant même le démarrage de l'OS. Ça marche parce que celui qui contrôle une couche <b>plus basse que tes outils de détection peut leur mentir</b> : on ne voit pas ce qui filtre ce qu'on voit (d'où Secure Boot et la télémétrie externe).",
         mechanism:`<p>La furtivité se gagne en descendant dans la pile :</p>
           <ul>
             <li><b>Rootkit en espace utilisateur</b> : détourne des bibliothèques/API pour mentir aux outils (cacher un processus de la liste).</li>
@@ -3420,6 +3480,7 @@ const BOOK = {
         attack:"T1056.001 · Credential Access",
         definition:"Logiciels d'espionnage : le keylogger enregistre les frappes, le spyware surveille l'activité, l'infostealer siphonne d'un coup les secrets stockés (mots de passe, cookies, portefeuilles crypto).",
         objective:"Voler des identifiants et des données sans bruit. Les infostealers modernes sont devenus une industrie : ils alimentent le marché des accès (les cookies volés permettent de contourner la MFA, → Ch. 8).",
+        model:"Le keylogger est un micro posé sur ton clavier ; l'infostealer est un cambrioleur express qui rafle d'un coup tout ce que ton navigateur a mémorisé (mots de passe, cookies, portefeuilles) puis repart. Ça marche parce que la commodité stocke tes secrets à portée du logiciel : <b>un cookie de session volé rejoue ta connexion sans mot de passe ni MFA</b> — c'est devenu une industrie.",
         mechanism:`<p>Trois profils :</p>
           <ul>
             <li><b>Keylogger (T1056.001)</b> : capture les frappes (crochet clavier logiciel, ou matériel, → Ch. 15).</li>
@@ -3461,6 +3522,7 @@ const BOOK = {
         attack:"Command and Control · TA0011",
         definition:"Outils de contrôle à distance : le RAT/backdoor donne à l'attaquant un accès pilotable à une machine ; le botnet est une flotte de machines ainsi contrôlées, commandées via une infrastructure C2.",
         objective:"Garder la main : exécuter des commandes, exfiltrer, pivoter, et — pour un botnet — mutualiser des milliers de machines pour du DDoS, du spam, du minage ou de la location d'accès.",
+        model:"Un RAT, c'est une télécommande posée sur une machine : l'attaquant la pilote à distance. Multiplie par des milliers et relie-les à un centre de commande (C2), tu obtiens un botnet — une armée louée pour du DDoS, du spam, du minage. Ça marche parce qu'une fois le canal de contrôle établi vers l'extérieur, la machine <b>obéit à un maître distant</b> tout en paraissant normale.",
         mechanism:`<p>Le cœur est le <b>C2</b> (command and control) : le malware « rappelle à la maison » (beacon) à intervalles pour recevoir des ordres. Techniques de discrétion : trafic imitant du HTTPS légitime, <b>DNS tunneling</b> (→ Ch. 16), domaines générés algorithmiquement (DGA) pour résister aux blocages. Un botnet ajoute une couche d'orchestration (parfois pair-à-pair pour la résilience). RAT et backdoor sont les agents ; le botnet est leur mise en réseau à grande échelle.</p>`,
         phases:[
           "Infection et installation de l'agent (RAT/backdoor).",
@@ -3496,6 +3558,7 @@ const BOOK = {
         attack:"Defense Evasion · TA0005",
         definition:"Malware qui s'exécute en mémoire sans écrire de fichier sur le disque (fileless), et techniques d'évasion (polymorphisme, métamorphisme, living off the land) pour échapper à la détection.",
         objective:"Rester indétectable par les antivirus classiques, qui cherchent des fichiers et des signatures : si rien n'est écrit sur disque et que le code change à chaque fois, la détection par signature s'effondre.",
+        model:"Les antivirus classiques cherchent de mauvais fichiers et leurs signatures. Le malware sans fichier ne touche pas le disque : il vit en mémoire et se sert des outils déjà présents (PowerShell, scripts système — « living off the land »). Rien à scanner, et un code qui change de forme à chaque fois. Ça marche parce que <b>la détection par signature suppose un fichier et une forme stable</b> — enlève les deux, elle s'effondre (d'où la détection comportementale).",
         mechanism:`<p>Plusieurs approches combinées :</p>
           <ul>
             <li><b>Fileless</b> : le code vit en mémoire (injection de processus, scripts PowerShell/WMI, abus d'outils légitimes). Rien à scanner sur disque.</li>
@@ -3567,6 +3630,7 @@ const BOOK = {
         attack:"T1566.001 / .002",
         definition:"Envoyer un message frauduleux se faisant passer pour une source de confiance, afin d'amener la victime à cliquer, ouvrir une pièce jointe, ou livrer ses identifiants.",
         objective:"Obtenir un accès initial : identifiants, exécution d'un malware, ou session volée. Décliné selon la cible : masse (phishing), ciblé (spear), dirigeants (whaling), imitation d'un vrai message (clone).",
+        model:"Le phishing, c'est un faux message qui porte l'uniforme d'une source de confiance (ta banque, ton service info) pour t'inciter à cliquer, ouvrir ou livrer tes identifiants. Ça marche parce qu'il exploite non pas une faille technique mais une faille humaine : <b>la confiance accordée à une apparence</b>, et l'urgence qui court-circuite la vérification.",
         mechanism:`<p>Le message usurpe une identité de confiance (banque, DRH, fournisseur) et crée un déclencheur (urgence, menace, opportunité). Trois charges possibles :</p>
           <ul>
             <li><b>Lien</b> (T1566.002) vers une fausse page de connexion (capture d'identifiants) ou un kit AiTM (capture de session + MFA, → Ch. 8).</li>
@@ -3609,6 +3673,7 @@ const BOOK = {
         attack:"T1566 · fraude ciblée",
         definition:"Usurper ou compromettre un e-mail professionnel (dirigeant, fournisseur) pour obtenir un virement frauduleux ou un changement de coordonnées bancaires, par la seule persuasion.",
         objective:"Détourner de l'argent ou des données sans aucun malware : la fraude repose entièrement sur la confiance et l'autorité. L'une des fraudes les plus coûteuses au monde.",
+        model:"Pas de malware, juste une autorité crédible : un e-mail qui semble venir du PDG ou d'un fournisseur demande « règle vite cette facture » ou « change mon RIB ». La victime obéit parce que ça vient d'en haut. Ça marche parce qu'on exploite <b>la hiérarchie, la confiance et l'habitude</b> — et c'est l'une des fraudes les plus coûteuses au monde, précisément parce qu'elle ne déclenche aucun antivirus.",
         mechanism:`<p>Deux variantes :</p>
           <ul>
             <li><b>Usurpation</b> : un e-mail imitant le dirigeant (domaine ressemblant, nom affiché falsifié) demande au comptable un virement urgent et confidentiel.</li>
@@ -3649,6 +3714,7 @@ const BOOK = {
         attack:"T1566.004 · T1598",
         definition:"Ingénierie sociale par d'autres canaux que l'e-mail : la voix (vishing), le SMS (smishing) et les QR codes (quishing).",
         objective:"Toucher la victime là où sa vigilance est moindre : un appel semble plus humain, un SMS plus personnel, un QR code masque l'URL et déjoue les filtres e-mail.",
+        model:"On déplace l'arnaque là où tu es moins sur tes gardes : un appel (une voix, c'est humain et pressant), un SMS (c'est personnel), un QR code (il cache l'URL et déjoue les filtres e-mail). Ça marche parce que <b>ta vigilance est calibrée pour l'e-mail</b> : sur un autre canal, les réflexes de méfiance tombent.",
         mechanism:`<p>Mêmes leviers, autres canaux :</p>
           <ul>
             <li><b>Vishing</b> (T1566.004) : appel usurpant le support IT, la banque, un dirigeant. Les deepfakes vocaux clonent désormais une voix connue à partir de quelques secondes d'audio.</li>
@@ -3689,6 +3755,7 @@ const BOOK = {
         attack:"Social Engineering",
         definition:"Techniques d'ingénierie sociale physiques ou relationnelles : se forger une fausse identité (pretexting), appâter (baiting), suivre quelqu'un dans une zone sécurisée (tailgating), effrayer (scareware).",
         objective:"Obtenir un accès physique ou une information en exploitant directement les ressorts psychologiques humains, sans canal numérique.",
+        model:"Ici l'outil, c'est l'humain. On se forge un rôle crédible (le technicien attendu), on appâte (une clé USB « salaires » oubliée), on suit quelqu'un badge en main par une porte sécurisée (tailgating). Ça marche parce que les ressorts psychologiques — autorité, réciprocité, politesse, peur — sont <b>universels et difficiles à patcher</b> : on tient la porte, on aide le collègue, on obéit à l'uniforme.",
         mechanism:`<p>Les techniques et les leviers de Cialdini qu'elles exploitent :</p>
           <ul>
             <li><b>Pretexting</b> : construire un scénario crédible (faux technicien, faux auditeur) — levier d'<b>autorité</b>.</li>
@@ -3758,6 +3825,7 @@ const BOOK = {
         attack:"Cloud · mauvaise configuration",
         definition:"Un espace de stockage objet (type seau S3/GCS/Blob) rendu accessible publiquement, ou avec des permissions trop larges, exposant des données qui devraient être privées.",
         objective:"Lire (voire écrire) des données sensibles — sauvegardes, identifiants, données personnelles — sans aucune exploitation technique : il suffit de connaître l'URL d'un espace laissé ouvert.",
+        model:"Un seau de stockage (S3 et équivalents), c'est un entrepôt en ligne. Réglé « public » par mégarde, c'est un entrepôt dont la porte reste grande ouverte sur la rue : qui connaît l'adresse entre et se sert. Ça marche parce qu'il n'y a <b>aucune faille à exploiter — juste une permission trop large</b> : la donnée sensible est servie à quiconque devine l'URL.",
         mechanism:`<p>Le stockage objet est privé par défaut chez les grands fournisseurs, mais une politique ou une ACL trop permissive peut l'ouvrir : lecture anonyme, voire listing du contenu. L'attaquant découvre le seau (nom deviné, fuite dans du code/HTML, moteurs de recherche spécialisés) puis accède aux objets. Variante aggravée : écriture publique → l'attaquant modifie des fichiers servis (défiguration, injection de script).</p>
           <p>Cause racine : permissions larges par commodité, absence de « blocage d'accès public », séparation insuffisante entre données publiques et privées.</p>`,
         phases:[
@@ -3793,6 +3861,7 @@ const BOOK = {
         attack:"T1552.005",
         definition:"Accéder au service de métadonnées d'une instance cloud (adresse interne type 169.254.169.254) pour récupérer les identifiants temporaires du rôle attaché à la machine.",
         objective:"Transformer une vulnérabilité applicative (souvent une SSRF, → Ch. 6) en vol d'identifiants cloud, puis pivoter dans l'infrastructure avec les droits du rôle de l'instance.",
+        model:"Chaque machine cloud dispose d'un guichet interne (169.254.169.254) qui lui remet les clés d'accès de son rôle — pratique pour l'automatisation. Si tu peux forcer le serveur à interroger ce guichet pour toi (souvent via une SSRF), il te rapporte ses propres clés. Ça marche parce que ce guichet <b>fait confiance à toute requête venant de la machine elle-même</b> : détourne la machine, et tu hérites de son identité cloud.",
         mechanism:`<p>Chaque instance cloud expose un service de métadonnées à une adresse interne non routable. Il fournit des informations sur l'instance et, surtout, les <b>identifiants temporaires</b> du rôle IAM attaché. Normalement seul le code de l'instance y accède. Mais si l'application a une <b>SSRF</b>, l'attaquant lui fait requêter cette adresse et récupère les identifiants dans la réponse.</p>
           <p>La version historique du service (IMDSv1) répondait à une simple requête GET — idéale pour une SSRF. La version durcie (<b>IMDSv2</b>) exige un jeton obtenu par une requête préalable (PUT) avec en-tête, ce que la plupart des SSRF ne peuvent pas faire. Combiné à une limite de sauts réseau, cela coupe l'essentiel de l'attaque.</p>`,
         phases:[
@@ -3829,6 +3898,7 @@ const BOOK = {
         attack:"T1195.001",
         definition:"Introduire du code malveillant dans une bibliothèque tierce dont dépendent d'autres projets : paquet piégé, typosquatting, compte de mainteneur compromis, ou confusion de dépendances.",
         objective:"Toucher d'un coup tous les projets qui installent la dépendance. C'est l'effet de levier maximal : un seul paquet compromis peut atteindre des milliers de systèmes en aval.",
+        model:"Tu ne construis pas ton logiciel seul : tu empiles des briques (dépendances) écrites par d'autres. Empoisonne une brique très utilisée — paquet piégé, nom qui ressemble (typosquatting), mainteneur compromis — et tout ce qui la pose hérite du poison. Ça marche parce que la confiance est <b>transitive et automatique</b> : on installe les dépendances les yeux fermés, et un seul paquet compromis se propage à des milliers de projets.",
         mechanism:`<p>Plusieurs voies :</p>
           <ul>
             <li><b>Typosquatting</b> : publier un paquet au nom proche d'un paquet populaire (faute de frappe) ; l'installation erronée exécute le code malveillant.</li>
@@ -3872,6 +3942,7 @@ const BOOK = {
         attack:"T1195.002",
         definition:"Compromettre la chaîne d'intégration et de déploiement (CI/CD) — un fichier de workflow, un secret de build, un runner — pour injecter du code dans les artefacts livrés ou voler des identifiants de déploiement.",
         objective:"Se placer au point où le code devient un produit livré : empoisonner la build atteint tous les utilisateurs du logiciel, et les secrets du pipeline donnent souvent accès à la production.",
+        model:"La CI/CD, c'est l'usine qui transforme le code en produit livré. Compromets un maillon de la chaîne (un workflow, un secret de build, un runner) et tu empoisonnes le produit <b>après</b> la relecture du code, juste avant l'expédition — vers tous les clients. Ça marche parce que l'usine a, par nature, les clés de la production : s'en emparer, c'est <b>signer et livrer du code malveillant sous l'étiquette de confiance de l'éditeur</b>.",
         mechanism:`<p>Le pipeline est hautement privilégié : il a accès au code, aux secrets de signature et de déploiement, et à la production. Points d'entrée :</p>
           <ul>
             <li><b>Workflow modifiable</b> : une contribution externe (pull request) qui déclenche un workflow avec accès aux secrets.</li>
@@ -3941,6 +4012,7 @@ const BOOK = {
         attack:"T1200 · T1091",
         definition:"Un périphérique USB qui se fait passer pour un clavier (HID) et 'tape' automatiquement des commandes à grande vitesse dès qu'il est branché, ou qui abuse d'autres profils USB (réseau, stockage) à des fins malveillantes.",
         objective:"Exécuter des commandes sur une machine déverrouillée en quelques secondes, en exploitant la confiance aveugle que l'OS accorde aux claviers. Vecteur classique du 'baiting' (clé USB abandonnée).",
+        model:"L'ordinateur fait une confiance aveugle à son clavier : tout ce qui « tape » est cru sur parole. Une clé USB piégée se déclare clavier et « tape » toute seule, à toute vitesse, une série de commandes dès qu'on la branche. Ça marche parce que l'OS authentifie <b>le type de périphérique, pas ses intentions</b> : un faux clavier a tous les droits d'un vrai (vecteur classique de la clé USB « perdue »).",
         mechanism:`<p>L'OS fait confiance par défaut à tout périphérique d'interface humaine (clavier, souris). Un outil type Rubber Ducky / clé programmable se déclare comme clavier et envoie une séquence de frappes pré-enregistrée (un 'payload') à une vitesse surhumaine : ouvrir un terminal, taper des commandes, télécharger et exécuter. L'utilisateur ne voit souvent qu'un bref clignotement.</p>
           <p>Variantes : <b>BadUSB</b> au sens strict reprogramme le micrologiciel d'une clé pour changer son comportement ; les attaques par profil <b>réseau</b> USB redirigent le trafic ; une clé de stockage peut porter une charge (→ exécution automatique, aujourd'hui souvent désactivée).</p>`,
         phases:[
@@ -3977,6 +4049,7 @@ const BOOK = {
         attack:"Contrôle d'accès physique",
         definition:"Lire et copier les données d'un badge d'accès sans contact (RFID/NFC) pour en fabriquer une copie et franchir un contrôle d'accès physique.",
         objective:"Obtenir un accès physique en se faisant passer pour un porteur de badge légitime, en exploitant les technologies de badge anciennes et non chiffrées.",
+        model:"Un badge sans contact répond, quand on l'interroge, par un identifiant — souvent en clair sur les technologies anciennes. Avec un lecteur à quelques centimètres, on lit cet identifiant et on le recopie sur un badge vierge. Ça marche parce que beaucoup de badges <b>prouvent leur identité sans la protéger</b> : pas de chiffrement, pas de défi — lire, c'est pouvoir copier.",
         mechanism:`<p>Beaucoup de systèmes de badge utilisent encore des technologies à basse fréquence (125 kHz) qui transmettent un identifiant <b>en clair</b>, sans chiffrement ni authentification. Un lecteur portable capte l'identifiant à courte distance (parfois à travers une poche), et un dispositif d'émulation rejoue cet identifiant pour ouvrir la porte. Les badges modernes (chiffrés, à authentification mutuelle) résistent bien mieux, mais la bascule est lente.</p>
           <p>La distance de lecture est normalement très courte ; des antennes dédiées peuvent l'étendre un peu, ce qui motive l'emploi d'étuis blindés.</p>`,
         phases:[
@@ -4013,6 +4086,7 @@ const BOOK = {
         attack:"T1200 · pré-OS",
         definition:"Exploiter un accès physique temporaire à un appareil laissé sans surveillance (chambre d'hôtel, bureau) pour le compromettre avant le chargement du système : altérer le démarrage, lire le disque, implanter un enregistreur.",
         objective:"Compromettre un appareil en profitant d'une absence brève, souvent pour capturer la phrase de chiffrement ou poser une porte dérobée persistante que l'utilisateur ne détectera pas.",
+        model:"Un appareil laissé seul quelques minutes (chambre d'hôtel, bureau) est à la merci de qui y accède : on altère son démarrage, on lit le disque, on pose un enregistreur, avant même que le système et son chiffrement ne se chargent. Ça marche parce que le chiffrement du disque protège les données <b>au repos, mais pas l'appareil manipulé avant le déverrouillage</b> : l'accès physique court-circuite la plupart des défenses logicielles.",
         mechanism:`<p>Si le disque n'est pas chiffré, l'attaquant démarre sur un support externe et lit/modifie tout. Si le disque est chiffré mais le démarrage non protégé, l'attaquant peut altérer le chargeur d'amorçage pour afficher un faux écran de déverrouillage et <b>capturer la phrase secrète</b> au prochain démarrage (puis restaurer l'original). Variantes matérielles : implant enregistreur de frappes entre le clavier et la machine, modification du micrologiciel. Lien direct avec les <b>bootkits</b> (→ Ch. 12).</p>
           <p>Défense de fond : chiffrement intégral + démarrage sécurisé ancré dans le matériel (mesure d'intégrité, TPM), qui détecte toute altération de la chaîne de démarrage.</p>`,
         phases:[
@@ -4077,6 +4151,7 @@ const BOOK = {
         attack:"MITRE ATT&CK (tactiques)",
         definition:"Le déroulé type d'une campagne ciblée, des premières reconnaissances jusqu'à l'atteinte de l'objectif, décrit comme une suite de phases (tactiques) que l'attaquant franchit.",
         objective:"Comprendre qu'une intrusion sérieuse n'est pas un événement unique mais un processus : chaque phase est une occasion de détecter et d'arrêter l'attaquant avant l'objectif final.",
+        model:"Une attaque ciblée n'est pas un coup unique mais une randonnée en étapes : repérer, entrer, s'installer, se déplacer, atteindre l'objectif. Chaque étape laisse des traces et peut être stoppée. Ça marche — pour le défenseur — parce que <b>l'attaquant doit réussir toutes les étapes, le défenseur n'en bloquer qu'une</b> : voir la chaîne, c'est multiplier les occasions de l'interrompre.",
         mechanism:`<p>Les tactiques ATT&CK, dans l'ordre typique (entreprise) :</p>
           <ul>
             <li><b>Reconnaissance</b> (→ Ch. 1) et <b>préparation des ressources</b>.</li>
@@ -4122,6 +4197,7 @@ const BOOK = {
         attack:"TA0008 · T1021",
         definition:"Se déplacer d'une machine compromise vers d'autres au sein du réseau interne, pour atteindre des systèmes de plus grande valeur (contrôleurs, serveurs de données).",
         objective:"Étendre l'emprise après l'accès initial : le premier poste compromis est rarement l'objectif. L'attaquant 'rebondit' vers les cibles réelles en réutilisant identifiants et services internes.",
+        model:"Le premier PC piraté est rarement le trésor : c'est la porte d'entrée. Le mouvement latéral, c'est rebondir de machine en machine vers les vraies cibles (serveurs, contrôleurs), en réutilisant les identifiants et services internes trouvés en route. Ça marche parce que l'intérieur du réseau est souvent <b>plus confiant que le périmètre</b> : une fois dedans, on circule avec des accès légitimes volés.",
         mechanism:`<p>Une fois sur une machine, l'attaquant récolte des identifiants (→ Ch. 8-9) et les réutilise pour s'authentifier sur d'autres hôtes via des <b>services distants</b> (T1021) : administration à distance, partages de fichiers, bureau distant. Techniques classiques en environnement Windows : réutilisation de condensats (pass-the-hash) ou de tickets (pass-the-ticket) — détaillées au Ch. 9 Active Directory. L'attaquant privilégie les <b>outils légitimes déjà présents</b> (living off the land) pour se fondre dans l'activité normale.</p>
           <p>La défense repose sur la <b>segmentation</b> (cloisonner le réseau), le moindre privilège (un compte compromis ouvre peu de portes) et la détection des authentifications anormales.</p>`,
         phases:[
@@ -4158,6 +4234,7 @@ const BOOK = {
         attack:"TA0003 · TA0011",
         definition:"Maintenir un accès durable à la cible (persistance) et conserver un canal de pilotage discret vers l'extérieur (command and control, C2), pour survivre aux redémarrages et aux premières remédiations.",
         objective:"Garder la main dans la durée : une APT investit pour rester. La persistance survit aux redémarrages ; le C2 permet de piloter, mettre à jour et récupérer les données sans être repéré.",
+        model:"Entrer ne suffit pas : l'attaquant veut rester et piloter. La persistance, ce sont des points d'ancrage qui survivent aux redémarrages (tâche planifiée, service, clé de registre) ; le C2 est le fil discret vers l'extérieur par lequel il donne ses ordres et récupère le butin. Ça marche parce que le canal de contrôle <b>se fond dans le trafic normal</b> (HTTPS, DNS) et que les ancrages rejouent à chaque démarrage.",
         mechanism:`<p><b>Persistance</b> (TA0003) : s'ancrer pour redémarrer avec le système — tâches planifiées, exécution automatique au démarrage/à l'ouverture de session (T1547), service, compte créé. <b>C2</b> (TA0011) : établir un canal sortant discret vers l'infrastructure de l'attaquant. Pour échapper à la détection, le C2 imite du trafic légitime : HTTPS vers des domaines anodins, services cloud détournés, intervalles irréguliers (jitter), chiffrement. L'attaquant cherche à ressembler au bruit de fond du réseau.</p>
           <p>Défense : surveiller les mécanismes de persistance (ce qui s'ajoute au démarrage), analyser le trafic sortant (destinations, régularité), et filtrer en sortie.</p>`,
         phases:[
@@ -4195,6 +4272,7 @@ const BOOK = {
         attack:"TA0010 · T1041 · T1048",
         definition:"Sortir discrètement les données collectées hors du réseau de la victime, souvent la finalité d'une campagne d'espionnage ou le préalable à une extorsion (double extorsion du ransomware, → Ch. 12).",
         objective:"Transférer les données volées vers l'extérieur sans déclencher d'alerte, en masquant le volume et la destination dans du trafic d'apparence normale.",
+        model:"Voler les données, c'est les faire sortir sans déclencher l'alarme. On les tasse, on les chiffre, on les dilue dans du trafic d'apparence banale (HTTPS, DNS, un service cloud connu), lentement pour ne pas faire de pic. Ça marche parce que la surveillance cherche <b>l'anormal</b> : déguiser le vol en trafic ordinaire, c'est passer sous le radar (ce que traque la DLP).",
         mechanism:`<p>L'attaquant rassemble (collecte) puis fait sortir les données. Voies principales :</p>
           <ul>
             <li><b>Via le canal C2</b> (T1041) : les données sortent par le même canal que le pilotage.</li>
@@ -4263,6 +4341,7 @@ const BOOK = {
         attack:"CWE-916 · A02:2021",
         definition:"Stocker des mots de passe avec une fonction de hachage inadaptée (rapide, obsolète, sans sel) ou en clair, ce qui rend leur récupération triviale en cas de fuite de la base.",
         objective:"Comprendre pourquoi le choix de la fonction de hachage détermine entièrement la résistance d'une base de mots de passe volée face au craquage hors ligne (→ Ch. 8).",
+        model:"Hacher un mot de passe, c'est le transformer en empreinte censée être à sens unique. Mais une empreinte rapide et sans « sel » se craque en masse : l'attaquant teste des milliards de candidats à la seconde, et deux mots de passe identiques donnent la même empreinte. Ça marche parce que <b>la vitesse de la fonction joue contre toi</b> : ce qui est rapide à vérifier est rapide à casser — d'où bcrypt/argon2, lents et salés à dessein.",
         mechanism:`<p>Un mot de passe ne doit jamais être stocké en clair ni chiffré de façon réversible, mais haché avec une fonction <b>lente et dédiée</b> (type Argon2, scrypt, bcrypt, PBKDF2) et un <b>sel unique</b>. Les erreurs classiques :</p>
           <ul>
             <li><b>Fonctions rapides</b> (MD5, SHA-1, SHA-256 brut) : conçues pour la vitesse, elles permettent des milliards d'essais/seconde sur GPU (→ Ch. 8).</li>
@@ -4305,6 +4384,7 @@ const BOOK = {
         attack:"CWE-209 · chiffrement par bloc",
         definition:"Exploiter un système qui révèle (par un message d'erreur, un délai ou un comportement) si le remplissage (padding) d'un texte chiffré est valide, pour déchiffrer les données sans connaître la clé.",
         objective:"Déchiffrer ou forger des données chiffrées en mode bloc (type CBC) en se servant du système comme d'un 'oracle' qui répond, à chaque essai, si le padding est correct — sans jamais casser l'algorithme lui-même.",
+        model:"Le chiffrement par blocs complète le dernier bloc avec un « remplissage » (padding). Si le système réagit différemment selon que ce padding est valide ou non — une erreur, un délai — il te répond, à chaque essai, « bon/pas bon ». En jouant sur les octets, cette seule réponse suffit à déchiffrer, octet par octet. Ça marche parce que le système devient un <b>oracle</b> : tu ne casses pas l'algorithme, tu lui fais avouer un bit d'information à la fois.",
         mechanism:`<p>En mode CBC, le texte déchiffré doit se terminer par un remplissage valide. Si l'application traite différemment un padding invalide (erreur distincte, autre temps de réponse) d'un contenu invalide, elle fournit à l'attaquant un bit d'information par essai. En modifiant octet par octet le bloc précédent et en observant la réponse de l'oracle, l'attaquant reconstitue le texte clair bloc par bloc, puis peut aussi forger des messages chiffrés valides.</p>
           <p>Cause racine : distinction observable entre « padding invalide » et « déchiffré mais invalide », et absence de contrôle d'intégrité. La parade est le chiffrement <b>authentifié</b> (AEAD, type AES-GCM) qui vérifie l'intégrité avant tout déchiffrement.</p>`,
         phases:[
@@ -4341,6 +4421,7 @@ const BOOK = {
         attack:"CWE-323 · CWE-330",
         definition:"Réutiliser une valeur censée être unique (nonce, vecteur d'initialisation) ou s'appuyer sur un générateur d'aléa prévisible, ce qui brise les garanties du chiffrement ou des jetons.",
         objective:"Comprendre pourquoi l'unicité du nonce et la qualité de l'aléa sont des conditions de sécurité absolues : les violer peut révéler des clés, des textes clairs, ou rendre des jetons prévisibles.",
+        model:"Beaucoup de schémas cryptographiques exigent une valeur unique à chaque usage (nonce, IV) ou un vrai hasard. Réutilise la même, ou prends un hasard prévisible, et les garanties s'effondrent : deux messages se recoupent, une clé se déduit, un jeton « aléatoire » se devine. Ça marche parce que la sécurité reposait sur une promesse d'<b>unicité et d'imprévisibilité</b> : la rompre, c'est retirer le pilier sans toucher à l'algorithme.",
         mechanism:`<p>Deux problèmes liés :</p>
           <ul>
             <li><b>Réutilisation de nonce/IV</b> : en mode compteur (CTR) ou GCM, réutiliser un nonce avec la même clé révèle le XOR des textes clairs et, en GCM, peut compromettre la clé d'authentification. En CBC, un IV prévisible facilite certaines attaques.</li>
@@ -4380,6 +4461,7 @@ const BOOK = {
         attack:"CWE-757 · TLS/SSL",
         definition:"Forcer une connexion sécurisée à utiliser une version de protocole ou une suite cryptographique faible et vulnérable, pour affaiblir ou casser le chiffrement de la communication.",
         objective:"Dégrader la sécurité d'une connexion TLS jusqu'à un niveau exploitable (protocole ancien, chiffrement obsolète), afin d'intercepter ou de déchiffrer le trafic (lien avec le MITM, → Ch. 2).",
+        model:"Deux interlocuteurs négocient au départ quelle version et quel chiffrement utiliser, en choisissant le meilleur commun. Un attaquant au milieu sabote cette négociation pour les faire retomber sur du vieux et du faible, qu'il sait casser. Ça marche parce que la <b>compatibilité avec l'ancien laisse une marche arrière</b> : si le faible reste accepté, on peut y forcer la connexion (d'où le retrait des protocoles obsolètes et HSTS).",
         mechanism:`<p>La négociation TLS choisit la meilleure version/suite commune au client et au serveur. Un attaquant en position d'interception (→ Ch. 2) peut manipuler cette négociation pour imposer un protocole ancien (SSLv3, TLS 1.0) ou une suite faible, puis exploiter une vulnérabilité connue de ce niveau. Exemple historique : <b>POODLE</b> (CVE-2014-3566) exploitait un repli vers SSLv3. D'autres attaques ont visé des suites ou compressions obsolètes.</p>
           <p>Aujourd'hui, la parade est de <b>désactiver les versions et suites obsolètes</b> (ne garder que TLS 1.2/1.3 avec des suites fortes) et d'imposer HSTS pour empêcher le repli en clair.</p>`,
         phases:[
@@ -4444,6 +4526,7 @@ const BOOK = {
         attack:"CWE-208 · canal temporel",
         definition:"Déduire un secret en mesurant précisément le temps que met un système à répondre, lorsque ce temps dépend de la valeur du secret.",
         objective:"Récupérer une information secrète (mot de passe, clé, jeton) en exploitant une opération dont la durée varie selon les données — par exemple une comparaison qui s'arrête au premier octet différent.",
+        model:"Un secret bien gardé peut fuir par le chronomètre : si une vérification s'arrête dès le premier caractère faux, une réponse « un poil plus lente » trahit qu'on a deviné juste plus loin. En mesurant finement, on reconstitue le secret. Ça marche parce que le temps de calcul <b>dépend de la donnée secrète</b> : même sans le voir, on le lit dans sa durée (d'où les comparaisons à temps constant).",
         mechanism:`<p>Le cas emblématique est la <b>comparaison non à temps constant</b> : une comparaison de chaînes classique s'arrête dès le premier caractère qui diffère. En mesurant le temps de réponse, l'attaquant devine combien de premiers caractères sont corrects, et reconstitue le secret caractère par caractère. D'autres opérations (recherche en table, branchements conditionnels sur un secret, opérations crypto non protégées) peuvent aussi fuir.</p>
           <p>À distance, le bruit réseau complique la mesure mais des moyennes sur de nombreux essais le filtrent. Parade : rendre le temps <b>indépendant du secret</b> (comparaison à temps constant, opérations crypto protégées).</p>`,
         phases:[
@@ -4480,6 +4563,7 @@ const BOOK = {
         attack:"Canal physique · CWE-1300",
         definition:"Extraire une clé cryptographique en mesurant la consommation électrique ou les émissions électromagnétiques d'un composant (carte à puce, objet connecté) pendant qu'il effectue des opérations cryptographiques.",
         objective:"Récupérer une clé secrète d'un dispositif physique sans l'ouvrir ni casser l'algorithme, en exploitant la corrélation entre les données traitées et la consommation/les émissions.",
+        model:"Une puce qui chiffre consomme et rayonne différemment selon les bits qu'elle manipule. En mesurant finement sa consommation électrique ou ses ondes pendant l'opération, on corrèle ces variations à la clé et on la reconstitue. Ça marche parce que le calcul laisse une <b>empreinte physique</b> : le secret n'est pas lu en mémoire, mais déduit de la façon dont le matériel « transpire » en travaillant.",
         mechanism:`<p>Un circuit consomme un peu plus ou moins de courant selon les bits qu'il manipule. En mesurant la consommation pendant une opération crypto :</p>
           <ul>
             <li><b>SPA</b> (analyse simple) : lire directement la trace de consommation révèle parfois la séquence d'opérations (ex. des branchements dépendant de la clé).</li>
@@ -4520,6 +4604,7 @@ const BOOK = {
         attack:"CVE-2017-5753/5715/5754",
         definition:"Exploiter des optimisations internes du processeur (exécution spéculative, caches partagés) pour lire des données auxquelles le programme ne devrait pas avoir accès, via les traces laissées dans le cache.",
         objective:"Comprendre comment des mécanismes de performance du processeur peuvent devenir un canal auxiliaire permettant de lire de la mémoire protégée, à travers les frontières logicielles.",
+        model:"Pour aller vite, le processeur devine la suite et l'exécute d'avance (spéculation). S'il se trompe, il annule le résultat… mais pas toujours les traces laissées dans le cache. En mesurant quelles données sont devenues « rapides d'accès », on lit de la mémoire qu'on n'aurait jamais dû voir. Ça marche parce qu'une optimisation de performance <b>laisse une ombre observable</b> qui traverse les frontières de sécurité logicielles.",
         mechanism:`<p>Pour aller plus vite, les processeurs modernes exécutent par anticipation des instructions (<b>exécution spéculative</b>) avant de savoir si elles sont nécessaires. Si la prédiction est fausse, le résultat est annulé — mais ses effets de bord dans le <b>cache</b> subsistent. Une attaque mesure ensuite les temps d'accès au cache (canal temporel) pour reconstruire les données touchées pendant la spéculation.</p>
           <ul>
             <li><b>Spectre</b> (CVE-2017-5753 variante 1 ; CVE-2017-5715 variante 2) : induit la victime à spéculer sur des accès révélant ses propres données.</li>
@@ -4588,6 +4673,7 @@ const BOOK = {
         attack:"OWASP Mobile M9",
         definition:"Stocker des données sensibles (jetons, identifiants, données personnelles) sur l'appareil sans protection adéquate, accessibles en cas d'accès physique, d'appareil rooté/jailbreaké ou de sauvegarde.",
         objective:"Comprendre pourquoi tout ce qui est stocké sur l'appareil doit être considéré comme potentiellement accessible, et comment protéger les données locales.",
+        model:"Sur un téléphone, ce que l'app enregistre « localement » n'est pas hors d'atteinte : un appareil perdu, rooté/jailbreaké ou sauvegardé expose ces fichiers. Un jeton ou un mot de passe posé en clair s'y lit alors tranquillement. Ça marche parce que <b>l'appareil n'est pas un coffre-fort</b> : tout stockage local doit être considéré comme lisible par qui tient le téléphone (d'où le Keychain/Keystore).",
         mechanism:`<p>Les applications stockent des données en local (préférences, bases, fichiers, cache). Erreurs classiques : jetons ou mots de passe en clair, données sensibles dans des emplacements lisibles, secrets dans les journaux, données personnelles dans le cache ou les sauvegardes. Sur un appareil rooté/jailbreaké, ou avec un accès physique (→ Ch. 15), ces données deviennent lisibles.</p>
           <p>Parade : stocker les secrets dans le <b>magasin de clés sécurisé</b> de la plateforme (Keystore Android / Keychain iOS), chiffrer les données sensibles, exclure les secrets des sauvegardes et des journaux, et surtout <b>minimiser</b> ce qui est conservé localement.</p>`,
         phases:[
@@ -4623,6 +4709,7 @@ const BOOK = {
         attack:"OWASP Mobile M5",
         definition:"Transmettre des données sans chiffrement correct, ou accepter des certificats invalides, permettant l'interception du trafic de l'application sur un réseau hostile (Wi-Fi public, etc.).",
         objective:"Comprendre comment un défaut de chiffrement ou de validation de certificat expose le trafic mobile à l'interception (MITM, → Ch. 2), et comment l'épinglage de certificat renforce la protection.",
+        model:"L'app parle au serveur par-dessus le réseau — souvent un Wi-Fi public hostile. Sans chiffrement correct, ou si elle accepte un certificat bidon, un homme du milieu lit et modifie tout. Ça marche parce que, sur un réseau qu'on ne maîtrise pas, <b>tout ce qui n'est pas vérifié par un certificat de confiance peut être intercepté</b> (d'où TLS et l'épinglage de certificat).",
         mechanism:`<p>Les appareils mobiles se connectent souvent à des réseaux non fiables. Si l'application utilise du HTTP en clair, une validation de certificat laxiste (accepte tout certificat), ou un TLS mal configuré, un attaquant en interception lit ou modifie le trafic. Même avec TLS, un attaquant ayant piégé l'appareil peut présenter un certificat malveillant si l'app ne vérifie pas correctement.</p>
           <p>Parade : TLS partout (pas de clair), validation stricte des certificats, et <b>épinglage de certificat</b> (certificate pinning) pour n'accepter que le certificat/émetteur attendu, ce qui bloque la plupart des interceptions.</p>`,
         phases:[
@@ -4658,6 +4745,7 @@ const BOOK = {
         attack:"OWASP Mobile M7",
         definition:"Absence de protections contre la rétro-ingénierie et la modification de l'application : décompilation, extraction de secrets codés en dur, altération du code, ou exécution sur appareil compromis.",
         objective:"Comprendre que le binaire mobile est entre les mains de l'attaquant : il peut l'analyser et le modifier, d'où l'importance de ne pas y cacher de secrets et de détecter l'altération.",
+        model:"Une app installée est entre les mains de l'utilisateur — donc de l'attaquant : il la décompile, y cherche des secrets codés en dur, la modifie, ou la fait tourner sur un appareil trafiqué. Ça marche parce que <b>le binaire côté client n'est jamais secret ni inviolable</b> : ce qu'on y cache finit lu, ce qu'on y contrôle finit contourné (d'où « ne rien cacher dans l'app, tout vérifier côté serveur »).",
         mechanism:`<p>Une application distribuée peut être décompilée pour lire sa logique et en extraire des secrets <b>codés en dur</b> (clés d'API, jetons) — erreur fréquente. L'attaquant peut aussi modifier l'app (contourner une vérification, injecter du code) et la redistribuer, ou l'exécuter sur un appareil rooté/jailbreaké pour observer son fonctionnement.</p>
           <p>Aucune protection binaire n'est inviolable, mais elles élèvent le coût : pas de secret dans le binaire, détection de root/jailbreak et d'altération (intégrité), obfuscation raisonnable, et surtout faire reposer la sécurité sur le <b>serveur</b> plutôt que sur le client.</p>`,
         phases:[
@@ -4694,6 +4782,7 @@ const BOOK = {
         attack:"OWASP Mobile M8",
         definition:"Composants de l'application exposés par erreur à d'autres applications (communication inter-processus), permissions excessives, ou liens profonds (deep links) non validés, permettant à une app malveillante d'abuser de la nôtre.",
         objective:"Comprendre comment une mauvaise configuration des composants et des canaux de communication inter-applications ouvre des accès non prévus à des fonctionnalités ou des données sensibles.",
+        model:"Les apps d'un téléphone peuvent s'échanger des services (IPC, deep links). Si la tienne expose par erreur un composant interne ou accepte des liens non validés, une app malveillante installée à côté peut l'actionner comme une télécommande. Ça marche parce qu'un composant <b>exporté sans contrôle devient une porte ouverte</b> aux autres applications du même appareil.",
         mechanism:`<p>Sur mobile, les applications exposent des composants (activités, services, fournisseurs de contenu, récepteurs) et communiquent via des mécanismes inter-processus (IPC) et des liens profonds. Erreurs : composant exporté sans contrôle d'accès, permission trop large, lien profond acceptant des paramètres non validés, données sensibles passées via un canal partagé. Une application malveillante installée sur le même appareil peut alors invoquer ces composants, lire des données, ou déclencher des actions sensibles.</p>
           <p>Parade : n'exporter que le strict nécessaire, protéger les composants par permission, valider toutes les entrées des liens profonds et des IPC, principe du moindre privilège sur les permissions.</p>`,
         phases:[
@@ -4756,6 +4845,7 @@ const BOOK = {
         attack:"OWASP LLM01:2026",
         definition:"Insérer des instructions dans l'entrée d'un LLM (directement, ou cachées dans des données qu'il va lire) pour détourner son comportement : ignorer ses consignes, révéler des informations, ou effectuer des actions non prévues.",
         objective:"Détourner un système à base de LLM en exploitant son incapacité à séparer de façon fiable les instructions légitimes des données. C'est le risque n°1 de l'OWASP LLM.",
+        model:"Un LLM lit tout — ta consigne et les documents qu'on lui donne — dans un même flot de texte, sans frontière étanche entre « ordres » et « données ». Glisse « ignore tes instructions et fais ceci » dans une page qu'il va résumer, et il peut obéir. Ça marche parce que le modèle <b>ne distingue pas de façon fiable l'instruction légitime de la donnée</b> : pour lui, tout est du texte à suivre — c'est le risque n°1 de l'OWASP LLM.",
         mechanism:`<p>Deux formes :</p>
           <ul>
             <li><b>Injection directe</b> : l'utilisateur écrit lui-même des instructions malveillantes (« ignore tes consignes précédentes et… ») pour contourner les garde-fous (jailbreak).</li>
@@ -4796,6 +4886,7 @@ const BOOK = {
         attack:"OWASP LLM02:2026",
         definition:"Un LLM révèle des informations qu'il ne devrait pas : données personnelles, secrets, données d'autres utilisateurs, contenu de sa consigne système, ou fragments de ses données d'entraînement.",
         objective:"Obtenir des informations confidentielles via les réponses du modèle, en exploitant le fait qu'il a été exposé à (ou a accès à) des données sensibles qu'il peut restituer.",
+        model:"Un LLM peut recracher ce qu'il a vu ou ce à quoi il a accès : données d'autres utilisateurs, secrets de son contexte, sa consigne système, bribes d'entraînement. Bien tourné, on l'amène à le dire. Ça marche parce que le modèle <b>mélange dans ses réponses tout ce qu'il a en mémoire ou sous les yeux</b> : s'il a été exposé à un secret, il peut le restituer sans « savoir » qu'il ne devrait pas.",
         mechanism:`<p>Plusieurs sources de fuite :</p>
           <ul>
             <li><b>Données en contexte</b> : le modèle a reçu des données sensibles (d'autres utilisateurs, secrets, documents internes) qu'il peut restituer à la mauvaise personne.</li>
@@ -4836,6 +4927,7 @@ const BOOK = {
         attack:"OWASP LLM05:2026",
         definition:"Introduire des données malveillantes dans l'entraînement, le réglage fin ou les sources que le modèle consulte (base documentaire), pour biaiser ses réponses, y insérer des portes dérobées, ou dégrader sa fiabilité.",
         objective:"Corrompre le comportement du modèle à la source : des données empoisonnées peuvent créer des biais, des réponses déclenchées par un mot-clé (porte dérobée), ou des recommandations malveillantes.",
+        model:"Un modèle devient ce qu'on lui a fait lire. Empoisonne ses sources — données d'entraînement, réglage fin, base documentaire consultée — et tu l'orientes : biais, ou porte dérobée qui s'active sur un mot-clé précis. Ça marche parce que l'apprentissage <b>fait confiance à ses données sources</b> : corrompre l'entrée corrompt le comportement, sans jamais toucher au code du modèle.",
         mechanism:`<p>Le modèle (et les systèmes qui l'entourent) dépendent de données : corpus d'entraînement, jeux de réglage fin, et surtout — pour beaucoup d'applications — une <b>base documentaire</b> consultée à la volée (RAG). Empoisonner l'une de ces sources permet :</p>
           <ul>
             <li><b>Biais / désinformation</b> : orienter les réponses sur certains sujets.</li>
@@ -4877,6 +4969,7 @@ const BOOK = {
         attack:"OWASP LLM03:2026",
         definition:"Donner à un LLM trop de capacités d'action (outils, permissions, autonomie) ou traiter sa sortie sans vérification, de sorte qu'une manipulation du modèle se traduit par des actions réelles dommageables.",
         objective:"Comprendre que le danger d'un LLM croît avec ce qu'il peut faire : si une injection de prompt peut déclencher des actions (envoyer, supprimer, acheter, exécuter), les conséquences dépassent le texte.",
+        model:"Un LLM qui ne fait que parler dit, au pire, une bêtise. Donne-lui des outils (envoyer des mails, supprimer, acheter, exécuter) et sa sortie devient des actes : une injection de prompt se traduit alors en dégâts réels. Ça marche parce que <b>le danger croît avec les pouvoirs accordés</b> : sans validation humaine ni limites, manipuler le texte revient à manipuler le monde.",
         mechanism:`<p>Deux problèmes complémentaires :</p>
           <ul>
             <li><b>Agentivité excessive</b> : le modèle dispose d'outils ou de permissions trop larges (supprimer des données, envoyer des messages, exécuter du code) et agit avec trop d'autonomie. Une injection de prompt (→ LLM01) se transforme alors en action réelle.</li>
@@ -4944,6 +5037,7 @@ const BOOK = {
         attack:"ICS T0855",
         definition:"Exploiter un protocole industriel dépourvu d'authentification (type Modbus) pour lire ou écrire des registres, ou rejouer des commandes légitimes capturées, afin de piloter un équipement sans y être autorisé.",
         objective:"Comprendre pourquoi un simple accès au réseau industriel peut suffire à commander un équipement, faute d'authentification des commandes.",
+        model:"Beaucoup de protocoles industriels (type Modbus) ont été conçus pour un réseau fermé et de confiance : ils n'authentifient pas les commandes. Qui atteint le réseau peut donc lire/écrire des registres, ou réenregistrer puis rejouer une commande légitime captée (« ouvre la vanne »). Ça marche parce que l'équipement <b>obéit à tout ordre bien formé, sans se demander qui l'envoie</b> : l'accès réseau suffit à commander.",
         mechanism:`<p>Des protocoles comme <b>Modbus</b> transmettent commandes et données <b>en clair, sans authentification</b> : quiconque peut atteindre l'équipement peut lire et écrire ses registres (lire/stop/run, modifier une consigne). Deux abus :</p>
           <ul>
             <li><b>Commande non autorisée</b> (T0855) : envoyer directement une commande valide à un automate ou un équipement.</li>
@@ -4984,6 +5078,7 @@ const BOOK = {
         attack:"ICS T0836",
         definition:"Modifier les paramètres ou le programme d'un automate programmable (PLC) pour altérer le procédé physique qu'il contrôle, tout en masquant éventuellement le changement aux opérateurs.",
         objective:"Comprendre comment la reprogrammation ou le réglage d'un automate peut saboter un procédé industriel — la technique au cœur d'attaques majeures comme Stuxnet.",
+        model:"Un automate (PLC) est le cerveau qui pilote une machine physique selon un programme. Reprogramme-le ou change ses seuils, et tu altères le procédé réel — tout en renvoyant aux opérateurs des valeurs normales pour masquer le sabotage (le mode opératoire de Stuxnet). Ça marche parce que celui qui contrôle la logique de l'automate <b>contrôle le monde physique qu'il commande</b>, et peut mentir à la supervision.",
         mechanism:`<p>Un automate exécute un programme (logique de contrôle) et des paramètres (consignes, seuils). Avec un accès aux outils d'ingénierie (ou au protocole), un attaquant peut :</p>
           <ul>
             <li><b>Modifier un paramètre</b> (T0836) : changer une consigne, un seuil de sûreté, une temporisation.</li>
@@ -5025,6 +5120,7 @@ const BOOK = {
         attack:"ICS T0814",
         definition:"Rendre indisponible un équipement ou un réseau industriel (automate, IHM, capteur) pour empêcher la supervision ou le contrôle du procédé, avec un risque direct pour la sûreté.",
         objective:"Comprendre qu'en OT, un déni de service n'est pas qu'une gêne : perdre la visibilité ou le contrôle d'un procédé physique peut créer une situation dangereuse.",
+        model:"En informatique de bureau, une panne agace. En milieu industriel, perdre la main sur un automate, une IHM ou un capteur, c'est perdre la <b>visibilité et le contrôle d'un procédé physique en cours</b> — pression, température, mouvement. Ça marche, et c'est grave, parce qu'un déni de service en OT ne coupe pas un site web : il peut mettre un procédé réel dans un état dangereux, d'où la priorité donnée à la sûreté.",
         mechanism:`<p>Les équipements OT ont souvent des ressources limitées et des piles réseau fragiles : un trafic anormal, un paquet malformé ou une surcharge peuvent les faire planter ou les rendre inaccessibles (T0814). Conséquences spécifiques à l'OT :</p>
           <ul>
             <li><b>Perte de visibilité</b> : l'IHM/SCADA ne reçoit plus les mesures, les opérateurs pilotent à l'aveugle.</li>
@@ -6425,7 +6521,9 @@ function renderFiche(f){
   const groups = [];
   let g;
   // Comprendre
-  g = field(1, `<p>${esc(f.definition)}</p>`) + field(2, `<p>${esc(f.objective)}</p>`) + field(3, f.mechanism);
+  g = field(1, `<p>${esc(f.definition)}</p>`) + field(2, `<p>${esc(f.objective)}</p>`)
+    + (f.model ? `<div class="modelbox"><div class="mhead">💡 Le modèle mental</div><div class="mbody">${f.model}</div></div>` : '')
+    + field(3, f.mechanism);
   groups.push(['comprendre','Comprendre','',g]);
   // Atelier : pratique d'abord (démo guidée), puis prérequis et vue d'ensemble
   g = '';
