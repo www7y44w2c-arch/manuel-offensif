@@ -145,7 +145,7 @@ table.tbl td code{color:var(--ink)}
 .callout.danger{border-color:var(--danger); background:var(--danger-soft)}
 
 /* ---------- fiche ---------- */
-.fiche{background:var(--paper); border:1px solid var(--line); border-radius:12px; margin:20px 0; box-shadow:var(--shadow); overflow:hidden}
+.fiche{background:var(--paper); border:1px solid var(--line); border-radius:12px; margin:20px 0; box-shadow:var(--shadow)}
 .fiche > .fhead{padding:18px 20px 14px; border-bottom:1px solid var(--line)}
 .fiche .fname{font-size:1.32rem; font-weight:700; margin:0; letter-spacing:-.01em}
 .fiche .fen{color:var(--faint); font-weight:500; font-size:.95rem; font-family:var(--mono)}
@@ -161,8 +161,7 @@ table.tbl td code{color:var(--ink)}
 .fbody{padding:6px 20px 18px}
 .field{border-top:1px solid var(--line); padding:14px 0}
 .field:first-child{border-top:0}
-.field .flabel{display:flex; align-items:center; gap:8px; font-size:.74rem; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); font-weight:600; margin-bottom:7px}
-.field .flabel .num{font-family:var(--mono); background:var(--rail); color:var(--ink-soft); border-radius:5px; padding:1px 6px; font-size:.72rem}
+.field .flabel{display:flex; align-items:center; gap:9px; font-size:.95rem; letter-spacing:-.01em; text-transform:none; color:var(--ink); font-weight:700; margin-bottom:8px}
 .field .flabel.atk{color:var(--danger)}
 .field .flabel.def{color:var(--green)}
 .field p{margin:6px 0}
@@ -237,7 +236,7 @@ h1.chtitle,.chaptag{scroll-margin-top:74px}
   .fiche:hover{transform:translateY(-2px); box-shadow:0 2px 4px rgba(17,23,38,.07),0 14px 36px rgba(17,23,38,.1)}
 }
 .fiche > .fhead{position:relative}
-.fiche > .fhead::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--ember); box-shadow:0 0 14px var(--glow)}
+.fiche > .fhead::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--ember); box-shadow:0 0 14px var(--glow); border-top-left-radius:12px}
 .fiche.atk > .fhead::before{background:var(--danger)}
 .fiche .fname{padding-left:2px}
 .stars{color:inherit; opacity:.95}
@@ -294,8 +293,11 @@ html[data-theme="dark"] .cover{border:1px solid var(--line)}
 @media print{ nav.rail,header.topbar,.scrim,.tabbar{display:none} .shell{display:block} }
 
 /* ---------- interface app : onglets de fiche ---------- */
-.ftabs{display:flex; flex-wrap:wrap; gap:6px; padding:12px 20px 0}
-.seg{appearance:none;-webkit-appearance:none; font:inherit; font-size:.8rem; font-weight:600;
+.ftabs{display:flex; flex-wrap:nowrap; gap:6px; padding:10px 20px; position:sticky; top:54px; z-index:6;
+  background:var(--paper); border-bottom:1px solid var(--line);
+  overflow-x:auto; scrollbar-width:none; -ms-overflow-style:none; scroll-behavior:smooth}
+.ftabs::-webkit-scrollbar{display:none}
+.seg{flex:0 0 auto; appearance:none;-webkit-appearance:none; font:inherit; font-size:.8rem; font-weight:600; white-space:nowrap;
   border:1px solid var(--line); background:var(--surface); color:var(--ink-soft);
   padding:6px 13px; border-radius:999px; cursor:pointer;
   transition:background .18s ease,color .18s ease,border-color .18s ease,transform .12s ease}
@@ -725,7 +727,7 @@ html.fs-xl{font-size:125%}
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v3.3 — Codex : terminal de labo (atelier façon Kali, sortie simulée rejouable, rien ne s'exécute)";
+const VERSION = "v3.4 — Codex : lecture de fiche affinée (onglets collés sur une ligne, libellés adoucis sans numéros)";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -5476,6 +5478,15 @@ function activateSeg(seg){
     const on = p.dataset.g===g;
     p.classList.toggle('active',on); p.hidden = !on;
   });
+  // recentre l'onglet actif dans la barre scrollable (horizontal, sans bouger la page)
+  const bar = seg.closest('.ftabs');
+  if(bar) bar.scrollTo({ left: seg.offsetLeft - bar.clientWidth/2 + seg.offsetWidth/2, behavior:'smooth' });
+  // si on avait scrollé dans le contenu, ramène le haut du nouveau panneau sous la barre
+  const tb = (document.querySelector('.topbar')||{}).offsetHeight || 54;
+  if(bar){
+    const y = bar.getBoundingClientRect().top + window.scrollY - tb;
+    if(window.scrollY > y + 1) window.scrollTo({ top:y, behavior:'smooth' });
+  }
 }
 view.addEventListener('click', e=>{
   const gl = e.target.closest('.gloss');
@@ -6128,7 +6139,7 @@ function renderFiche(f){
 function field(n, body){
   const meta = FIELD_LABELS[n];
   const cls = meta[2] ? ' '+meta[2] : '';
-  return `<div class="field"><div class="flabel${cls}"><span class="num">${meta[0]}</span><span class="ftxt">${esc(meta[1])}</span></div><div class="fbodywrap">${body}</div></div>`;
+  return `<div class="field"><div class="flabel${cls}"><span class="ftxt">${esc(meta[1])}</span></div><div class="fbodywrap">${body}</div></div>`;
 }
 const LS_LAB = 'codex-lab';
 function labSet(){ try{ return new Set(JSON.parse(localStorage.getItem(LS_LAB)||'[]')); }catch(e){ return new Set(); } }
