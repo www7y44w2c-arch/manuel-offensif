@@ -769,7 +769,7 @@ html.fs-xl{font-size:125%}
    DONNÉES — le contenu est ici, l'affichage plus bas.
    fiche : les 13 champs du cahier des charges.
    ========================================================================= */
-const VERSION = "v4.0 — Codex : « modèle mental » (une analogie « pourquoi ça marche » sur les 92 fiches)";
+const VERSION = "v4.1 — Codex : modèle mental étendu aux chapitres méthode (cadre + détection/réponse, 11 analogies)";
 
 const CMD = (s)=>s; // lisibilité
 
@@ -787,7 +787,8 @@ const BOOK = {
       "Monter un laboratoire isolé adapté à chaque famille d'attaque."
     ],
     sections:[
-      {id:"0-1", title:"Le cadre légal (France)", html:`
+      {id:"0-1", title:"Le cadre légal (France)",
+        model:"Un serrurier sait crocheter une serrure, mais il n'a le droit de le faire que sur celle de son client, avec un papier signé. La loi ne juge pas ton <b>outil</b> — posséder nmap est légal — elle juge ton <b>autorisation</b> : sans accord écrit, forcer un système « juste pour voir » reste un délit, même sans rien casser. Ta seule zone libre sans papier, c'est ton propre labo.", html:`
         <p>En France, attaquer un système sans autorisation est un délit, <b>même si rien n'est cassé et même « pour apprendre »</b>. Les peines ci-dessous sont celles du code pénal après la loi LOPMI du 24 janvier 2023.</p>
         <table class="tbl">
           <tr><th>Article</th><th>Comportement</th><th>Peine</th></tr>
@@ -808,7 +809,8 @@ const BOOK = {
         <p>Le <b>bug bounty</b> fournit ce cadre : le programme publié (sur une plateforme comme YesWeHack ou HackerOne) <i>est</i> l'autorisation, limitée à son scope. Sortir du scope te fait repasser sous le 323-1.</p>
         <div class="callout danger"><b>Règle absolue.</b> En cas de doute sur ton droit de tester quelque chose, la réponse est <b>non</b>. Ton terrain, c'est ton labo.</div>
       `},
-      {id:"0-2", title:"Éthique et divulgation responsable", html:`
+      {id:"0-2", title:"Éthique et divulgation responsable",
+        model:"Tu remarques que la porte d'un voisin ne ferme pas. L'éthique, c'est ne pas entrer, le prévenir discrètement, et lui laisser le temps de réparer avant d'en parler à la rue. La divulgation responsable, c'est exactement ce pacte avec l'éditeur : <b>signaler en privé, patienter, publier seulement quand le correctif existe</b> — pour aider, pas pour nuire ni pour briller.", html:`
         <p>Les trois règles d'or du carnet restent la base :</p>
         <ol>
           <li>Je ne teste que ce qui m'appartient, ou ce que j'ai le droit <b>écrit</b> de tester.</li>
@@ -817,7 +819,8 @@ const BOOK = {
         </ol>
         <p>Quand on découvre une vraie faille (sur un programme de bug bounty, ou par hasard), on pratique la <b>divulgation responsable</b> (<i>responsible / coordinated disclosure</i>) : on prévient le propriétaire en privé, on lui laisse le temps de corriger, et on ne publie rien tant que ce n'est pas réglé — ni, surtout, on ne l'exploite.</p>
       `},
-      {id:"0-3", title:"Trois modèles pour penser l'attaque", html:`
+      {id:"0-3", title:"Trois modèles pour penser l'attaque",
+        model:"Trois cartes pour lire la même intrusion. La <b>Kill Chain</b> est le scénario du film, dans l'ordre (repérer → livrer → agir) : casser un seul maillon stoppe tout. <b>ATT&CK</b> est le catalogue de toutes les techniques observées en vrai, rangées par intention — un dictionnaire commun aux attaquants et aux défenseurs. <b>OWASP</b> est le guide spécialisé du web. Avoir plusieurs cartes, c'est ne jamais être perdu face à une attaque.", html:`
         <p>Un attaquant ne lance pas des commandes au hasard : il suit une progression. Trois modèles décrivent cette progression ; ils sont complémentaires.</p>
         <h4>La Cyber Kill Chain (Lockheed Martin, 2011)</h4>
         <p>Sept phases <b>linéaires</b>. Son intérêt pour le défenseur : il suffit de <b>casser un seul maillon</b> pour stopper l'attaque.</p>
@@ -836,7 +839,8 @@ const BOOK = {
         <h4>OWASP</h4>
         <p>Spécialisé dans le web et les applications. Trois ressources servent tout au long des chapitres 5 à 7 : le <b>Top 10</b> (les risques les plus courants), le <b>WSTG</b> (guide de test méthodique) et l'<b>ASVS</b> (le standard de ce qu'une appli doit respecter).</p>
       `},
-      {id:"0-4", title:"La méthodologie d'un test d'intrusion", html:`
+      {id:"0-4", title:"La méthodologie d'un test d'intrusion",
+        model:"Un test d'intrusion n'est pas un cambriolage sauvage : c'est le diagnostic d'une maison avec une checklist, du cadrage au compte rendu. Les sept phases du PTES, c'est l'ordre de visite — d'abord le papier d'autorisation, puis l'inspection, puis l'essai des serrures, et surtout le <b>rapport final</b> : ce qu'on paie au pentesteur, ce n'est pas d'être entré, c'est la liste de ce qu'il faut réparer.", html:`
         <p>Un pentest suit une méthode reproductible. La plus citée est le <b>PTES</b> (<i>Penetration Testing Execution Standard</i>), en sept phases :</p>
         <ol>
           <li><b>Pré-engagement</b> — cadrage, autorisation, scope (c'est la phase du Chapitre 0).</li>
@@ -849,7 +853,8 @@ const BOOK = {
         </ol>
         <p>Pour le web, on suit en plus le <b>OWASP WSTG</b>, qui découpe les tests par catégorie (authentification, gestion de session, validation des entrées…).</p>
       `},
-      {id:"0-5", title:"Comment lire une fiche de ce manuel", html:`
+      {id:"0-5", title:"Comment lire une fiche de ce manuel",
+        model:"Chaque fiche est bâtie comme une notice toujours identique : même ordre de rubriques, <b>rouge pour l'attaque, vert pour la défense</b>, des étoiles pour la difficulté. Comme une recette de cuisine normalisée, tu sais d'un coup d'œil où trouver quoi — le « quoi » en haut (niveau 1), le « comment » au milieu, la pratique et la parade en bas. Tu survoles une famille entière, puis tu plonges là où tu veux pratiquer.", html:`
         <p>Chaque attaque a une fiche à <b>13 champs</b>, toujours dans le même ordre : nom → définition → objectif → fonctionnement → déroulement → prérequis → démonstration en labo → indicateurs de compromission → détection → protection → contre-mesures → difficulté → références. Les champs <span style="color:var(--danger);font-weight:600">rouges</span> décrivent l'attaque, les <span style="color:var(--green);font-weight:600">verts</span> la défense.</p>
         <h4>Trois niveaux de lecture</h4>
         <div class="levelkey">
@@ -869,7 +874,8 @@ const BOOK = {
         <h4>Les étiquettes de labo</h4>
         <p>Des pastilles indiquent de quoi la démonstration a besoin : <span class="badge lab">PC principal</span> <span class="badge lab">VM</span> <span class="badge lab">Kali</span> <span class="badge lab">Docker</span> <span class="badge lab">cible vulnérable</span> <span class="badge lab">2e machine</span> <span class="badge lab">matériel +</span>. La dernière signale un besoin de matériel (coût).</p>
       `},
-      {id:"0-6", title:"Monter et isoler son laboratoire", html:`
+      {id:"0-6", title:"Monter et isoler son laboratoire",
+        model:"Ton labo, c'est une salle d'entraînement insonorisée : tout s'y passe dans des machines virtuelles coupées d'Internet et de ton Windows (réseau « host-only »), avec un bouton <b>snapshot</b> qui remet tout en état en un clic — comme une sauvegarde de jeu vidéo avant un passage difficile. Tu peux tout casser sans risque, parce que rien de ce qui s'y passe ne sort de la pièce.", html:`
         <p>Toute la pratique de ce manuel se fait dans des machines virtuelles (VM) <b>isolées</b> du reste de ton réseau. Outils gratuits et open source par défaut.</p>
         <h4>Le socle</h4>
         <ul>
@@ -5182,7 +5188,8 @@ const BOOK = {
       "Relier chaque phase d'attaque du manuel à un moyen de détection."
     ],
     sections:[
-      {id:"22-1", title:"Le modèle défensif : SOC, blue team, red team", html:`
+      {id:"22-1", title:"Le modèle défensif : SOC, blue team, red team",
+        model:"Pense à la sécurité d'un château. La <b>blue team</b> tient les remparts et guette ; la <b>red team</b> joue l'assaillant pour tester les défenses (avec mandat) ; la <b>purple team</b>, c'est les deux qui s'entraînent ensemble, l'attaquant rejouant ses coups pendant que le guetteur vérifie qu'il les voit. La vraie question n'est jamais « notre mur est-il infranchissable ? » mais « <b>en combien de temps voit-on l'intrus et réagit-on ?</b> ».", html:`
         <p>La défense s'organise autour d'un <b>SOC</b> (<i>Security Operations Center</i>) : l'équipe et les outils qui surveillent, détectent et répondent en continu. On distingue des rôles complémentaires :</p>
         <ul>
           <li><b>Blue team</b> : la défense — surveillance, détection, réponse, durcissement.</li>
@@ -5191,7 +5198,8 @@ const BOOK = {
         </ul>
         <p>Idée centrale : on ne vise pas le « mur infranchissable » mais la <b>défense en profondeur</b> (→ Ch. 16) — plusieurs couches de détection et d'obstacles, pour qu'un attaquant soit repéré à l'une des phases de sa progression avant d'atteindre son objectif. La question utile n'est pas « sommes-nous imprenables ? » mais « combien de temps pour <b>détecter</b> et <b>répondre</b> ? ».</p>
       `},
-      {id:"22-2", title:"Journalisation et SIEM : voir ce qui se passe", html:`
+      {id:"22-2", title:"Journalisation et SIEM : voir ce qui se passe",
+        model:"Les journaux (logs), ce sont les bandes des caméras de surveillance : sans elles, un cambriolage ne laisse aucune image. Le <b>SIEM</b>, c'est la salle de contrôle qui rassemble tous les écrans au même endroit et <b>recoupe</b> les séquences : un badge refusé ici, une porte ouverte là, un coffre touché juste après — isolés ils ne disent rien, mis bout à bout ils dessinent l'attaque. Mais une caméra ne filme que ce qu'on a branché, et trop d'alarmes qui sonnent pour rien finissent ignorées.", html:`
         <p>On ne détecte que ce qu'on observe. La <b>journalisation</b> (logs) est la matière première : authentifications, accès, processus, trafic réseau, requêtes DNS, actions sur les systèmes. Sans journaux, une intrusion est invisible et, après coup, impossible à reconstituer.</p>
         <p>Le <b>SIEM</b> (<i>Security Information and Event Management</i>) centralise ces journaux de toutes les sources et permet de les <b>corréler</b> : relier des événements isolés pour révéler un schéma d'attaque (ex. un échec d'authentification, suivi d'une réussite depuis une nouvelle machine, suivie d'un accès à des données sensibles — le mouvement latéral du Ch. 16).</p>
         <h4>Ce que le SIEM permet</h4>
@@ -5202,7 +5210,8 @@ const BOOK = {
         </ul>
         <p><b>Limites</b> : le SIEM ne voit que ce qu'on lui envoie, et trop d'alertes mal réglées noient les vraies (« fatigue d'alerte »). D'où l'importance d'une <b>base de référence</b> (à quoi ressemble le normal ?) pour faire ressortir l'anormal.</p>
       `},
-      {id:"22-3", title:"EDR/XDR : la détection sur les postes et au-delà", html:`
+      {id:"22-3", title:"EDR/XDR : la détection sur les postes et au-delà",
+        model:"Si le SIEM regarde les caméras du bâtiment, l'<b>EDR</b> est un garde du corps posté sur chaque poste : il observe le <b>comportement</b> en direct (ce programme vient d'ouvrir un script qui appelle l'étranger…) et peut agir sur-le-champ — isoler la machine, tuer le processus. Il attrape ce qu'aucune signature ne connaît (code sans fichier, outils détournés), là où l'antivirus classique, qui cherche des têtes déjà connues, passe à côté.", html:`
         <p>Là où le SIEM agrège des journaux, l'<b>EDR</b> (<i>Endpoint Detection and Response</i>) s'installe sur les postes et serveurs pour observer finement leur comportement : processus lancés, fichiers, connexions, injections, persistance. Il détecte des <b>comportements</b> (pas seulement des signatures), ce qui est essentiel contre le <i>living off the land</i> et le code sans fichier (→ Ch. 12, 16).</p>
         <p>L'<b>XDR</b> (<i>eXtended</i>) étend cette logique au-delà du poste (réseau, cloud, messagerie) pour une vue corrélée. Capacités clés :</p>
         <ul>
@@ -5212,7 +5221,8 @@ const BOOK = {
         </ul>
         <p>EDR et SIEM sont complémentaires : l'EDR voit le détail du poste, le SIEM relie l'ensemble. Ni l'un ni l'autre ne remplace le durcissement et le moindre privilège.</p>
       `},
-      {id:"22-4", title:"Chasse aux menaces et renseignement (CTI)", html:`
+      {id:"22-4", title:"Chasse aux menaces et renseignement (CTI)",
+        model:"Attendre l'alarme, c'est la détection passive. La <b>chasse</b>, c'est le garde qui ne reste pas assis : il part d'une intuition (« et si quelqu'un passait par le toit ? ») et va vérifier, sans attendre que ça sonne. La <b>pyramide de la douleur</b> dit où frapper : bloquer l'adresse IP d'un attaquant, il en change en une minute ; savoir reconnaître sa <b>façon de faire</b>, il doit tout réapprendre. On vise le comportement, pas l'indice jetable.", html:`
         <p>La détection par règles rattrape le connu. La <b>chasse aux menaces</b> (<i>threat hunting</i>) est proactive : partir d'une hypothèse (« et si un attaquant utilisait telle technique ? ») et chercher activement des traces, sans attendre une alerte. Elle s'appuie sur <b>MITRE ATT&CK</b> pour cartographier sa couverture : quelles techniques sait-on détecter, lesquelles sont des angles morts ?</p>
         <p>Le <b>renseignement sur les menaces</b> (CTI, <i>Cyber Threat Intelligence</i>) nourrit cette démarche : indicateurs de compromission (IOC), modes opératoires (TTP) des groupes connus, campagnes en cours (avis CISA, etc.).</p>
         <h4>La pyramide de la douleur</h4>
@@ -5223,7 +5233,8 @@ const BOOK = {
         </ul>
         <p>Détecter des <b>comportements</b> (TTP) plutôt que des IOC jetables est bien plus douloureux pour l'adversaire : c'est la cible d'une détection mature.</p>
       `},
-      {id:"22-5", title:"La réponse à incident : le cycle", html:`
+      {id:"22-5", title:"La réponse à incident : le cycle",
+        model:"Un incident, c'est un début d'incendie : on ne court pas éteindre la première flamme venue. On a d'abord préparé extincteurs et issues (le plus important) ; puis on confirme le feu et son étendue, on <b>confine</b> (fermer les portes coupe-feu) avant d'<b>éteindre partout en même temps</b> — sinon le foyer caché ailleurs rallume tout. On rétablit depuis du sain, et on en tire les leçons. Nettoyer trop vite une seule machine, c'est laisser l'attaquant revenir par la porte d'à côté.", html:`
         <p>Quand une attaque réussit malgré tout, une réponse structurée limite les dégâts. Le cycle de référence (SANS / NIST SP 800-61) comporte des phases :</p>
         <ol>
           <li><b>Préparation</b> : outils, journaux, procédures, contacts, sauvegardes testées — <i>avant</i> l'incident. La phase la plus importante.</li>
@@ -6470,7 +6481,7 @@ function renderMethod(ch){
   h += `<p class="chlede">${esc(ch.lede)}</p>`;
   h += objBox(ch);
   ch.sections.forEach(s=>{
-    h += `<div class="section"><h2><span class="n">${s.id}</span>${esc(s.title)}</h2>${s.html}</div>`;
+    h += `<div class="section"><h2><span class="n">${s.id}</span>${esc(s.title)}</h2>${s.model?`<div class="modelbox"><div class="mhead">💡 Le modèle mental</div><div class="mbody">${s.model}</div></div>`:''}${s.html}</div>`;
   });
   h += synthese(ch) + exosBox(ch);
   return h;
